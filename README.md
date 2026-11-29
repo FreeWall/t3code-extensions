@@ -7,6 +7,7 @@ into one script injected into the app as `/custom.js`.
 | --- | --- | --- |
 | Project rail | `src/rail/` | Discord-style project rail on the left edge |
 | Usage bar | `src/usage/` | Provider usage limits in the thread header |
+| New thread project | `src/draft-project/` | The New thread draft follows the sidebar's project, on start and when it changes |
 | Thread tags | `src/tags/` | Tag labels on sidebar threads, a filter by tag, and auto-tagging of new threads |
 
 Shared code lives in `src/`: the backend connection (`connection.ts`, `protocol.ts`), the shell
@@ -36,6 +37,21 @@ A chip per provider instance that reports subscription limits, showing what's le
 Clicking a chip refreshes it; chips can be reordered by drag and drop. Limits are re-probed every few minutes while the window is
 visible. Its settings section picks the chip style (compact %, bars, or both), whether the reset time
 shows, the refresh interval, and which providers appear.
+
+## New thread project
+
+Keeps the "New thread" draft in the project the sidebar is filtered to. Two switches in its settings
+(`draftProject` in the settings file), both on by default:
+
+- **On start** (`onStart`): at start (or whenever the home route opens), the app opens a draft in the
+  most recently used project, whatever the sidebar shows. The draft moves to the sidebar's project.
+- **Follow the sidebar** (`followScope`): picking another project in the sidebar (or the rail) while a
+  new-thread draft is open moves the draft to that project.
+
+Only an empty draft moves; one with text or attachments stays where it is. Nothing moves with
+"All projects" or several projects picked. It moves by clicking the sidebar's New thread button,
+which opens (or reopens) the scoped project's own draft; the project is read from the draft header's
+"New thread in <project>" crumb.
 
 ## Thread tags
 

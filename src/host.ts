@@ -5,12 +5,13 @@
 
 import type { Extension } from "./extension.ts";
 import { strings } from "./json.ts";
+import { draftProject } from "./draft-project/index.ts";
 import { rail } from "./rail/index.tsx";
 import { settingsSection } from "./settings.ts";
 import { tags } from "./tags/index.tsx";
 import { usage } from "./usage/index.ts";
 
-export const extensions: ReadonlyArray<Extension> = [rail, usage, tags];
+export const extensions: ReadonlyArray<Extension> = [rail, usage, draftProject, tags];
 
 export const extensionSettings = settingsSection("extensions", (raw) => ({
   /** Names of switched-off extensions, so a new one starts switched on. */

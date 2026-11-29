@@ -1,10 +1,10 @@
 /**
  * Unsent composer drafts. The app keeps them only in this window's localStorage
  * (`composerDraftStore.ts`), written debounced through `localStorage.setItem`, so
- * the rail re-reads the key whenever the app writes it.
+ * it is re-read whenever the app writes the key.
  */
 
-import { type Json, record } from "../json.ts";
+import { type Json, record } from "./json.ts";
 
 const STORAGE_KEY = "t3code:composer-drafts:v1";
 
@@ -77,7 +77,7 @@ function refresh(): void {
       drafts = readDrafts();
       for (const listener of listeners) listener();
     } catch (error) {
-      console.warn("[rail] could not refresh drafts", error);
+      console.warn("[t3ext] could not refresh drafts", error);
     }
   });
 }

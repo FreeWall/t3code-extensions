@@ -10,7 +10,8 @@ const SCOPE_TRIGGER =
 const SCOPE_LABEL_PREFIX = "Projects: ";
 const WAIT_TIMEOUT_MS = 1500;
 
-const scopeTrigger = (): HTMLElement | null => document.querySelector(SCOPE_TRIGGER);
+/** The sidebar's project picker; null while the sidebar isn't rendered (Settings, startup). */
+export const scopeTrigger = (): HTMLElement | null => document.querySelector(SCOPE_TRIGGER);
 
 /** Display name of the project the sidebar is filtered to; null for all projects. */
 export function readScopeLabel(): string | null {
@@ -123,4 +124,32 @@ export async function selectScope(label: string | null): Promise<boolean> {
   option.click();
   if ((await waitFor(() => readScopeLabel() === label || null)) === null) press(option);
   return readScopeLabel() === label;
+}
+
+const NEW_THREAD_BUTTON = '[data-slot="sidebar"] button[aria-label="New thread"]';
+const PALETTE_ITEM = '[aria-label="Command palette"] [data-slot="command-item"]';
+
+const paletteItem = (label: string): HTMLElement | undefined =>
+  Array.from(document.querySelectorAll<HTMLElement>(PALETTE_ITEM)).find(
+    (item) => item.querySelector(".truncate")?.textContent?.trim() === label,
+  );
+
+/**
+ * Starts (or reopens) the new-thread draft of the project the sidebar is filtered to,
+ * with the sidebar's own New thread button. Filtered, the app opens the draft directly
+ * (`resolveScopedNewThreadProjectRef`); the folder sidebar opens the "New thread in..."
+ * picker instead, picked here while hidden so it doesn't flash.
+ */
+export async function startScopedNewThread(label: string): Promise<void> {
+  const button = document.querySelector<HTMLElement>(NEW_THREAD_BUTTON);
+  if (button === null) return;
+  const from = activeRoute();
+  document.documentElement.dataset.t3newthread = "";
+  try {
+    button.click();
+    const result = await waitFor(() => (activeRoute() !== from ? true : paletteItem(label)));
+    if (result instanceof HTMLElement) result.click();
+  } finally {
+    delete document.documentElement.dataset.t3newthread;
+  }
 }

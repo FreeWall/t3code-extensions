@@ -8,7 +8,7 @@ import {
 } from "preact/compat";
 
 import { activeRoute, navigate, readScopeLabel, selectScope, watchScope } from "../app.ts";
-import { getDrafts, subscribeDrafts, type Draft } from "./drafts.ts";
+import { getDrafts, subscribeDrafts, type Draft } from "../drafts.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { orderProjects, useOrderedProjects } from "./projects.ts";
 import { isPageOpen, openExtensionSettings, subscribePage } from "../settings-page/state.ts";
