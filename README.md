@@ -23,9 +23,9 @@ One icon per project:
 
 - Clicking a project filters the app's sidebar to it (it drives the sidebar's own project picker).
 - A red badge counts threads waiting for you (approval, input, a plan ready in plan mode) plus finished
-  runs you haven't opened; clicking it opens the first one.
+  runs you haven't opened (a finished side chat flags its parent thread); clicking it opens the first one.
 - An amber pen marks a project with an unsent composer draft; clicking it opens the draft.
-- A spinning ring shows a project with a running agent.
+- A spinning ring shows a project with a running agent, side chats included.
 - Projects can be reordered by drag and drop, or follow the app sidebar's own sort.
 - The gear at the bottom opens the rail's section of the Extensions settings: pick the order, move
   projects up and down, and switch a project off to hide it from the rail. It stays in the app's

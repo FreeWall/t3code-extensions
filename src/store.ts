@@ -39,6 +39,17 @@ export interface Thread {
   readonly tags: ReadonlyArray<string>;
 }
 
+/** A side chat: hidden from the sidebar, but its run still counts as work. */
+export interface SideChat {
+  readonly id: string;
+  readonly projectId: string;
+  /** The thread whose view holds it; null if the lineage doesn't name one. */
+  readonly parentThreadId: string | null;
+  readonly working: boolean;
+  /** Latest run finished after the side chat was last open. */
+  readonly unread: boolean;
+}
+
 export type ConnectionStatus = "connecting" | "live" | "offline";
 
 export interface ShellState {
@@ -46,6 +57,7 @@ export interface ShellState {
   readonly environmentId: string | null;
   readonly projects: ReadonlyMap<string, Project>;
   readonly threads: ReadonlyMap<string, Thread>;
+  readonly sideChats: ReadonlyMap<string, SideChat>;
 }
 
 /**
@@ -92,18 +104,48 @@ function toProject(value: unknown): Project | undefined {
 /** Background work kinds that keep a settled thread "Waiting", as in the app sidebar. */
 const HOLDING_TASK_KINDS = new Set(["subagent", "monitor", "background_task"]);
 
-function toThread(value: unknown): Thread | undefined {
+/**
+ * Latest run finished after the thread was last opened. A never-visited thread counts
+ * as read, as in the sidebar; otherwise every historical thread would light up.
+ */
+function isUnread(raw: Record<string, unknown>): boolean {
+  const completedAt = string(raw.latestRunCompletedAt);
+  const visitedAt = string(raw.lastVisitedAt);
+  return (
+    raw.settledAt == null &&
+    completedAt !== undefined &&
+    visitedAt !== undefined &&
+    Date.parse(completedAt) > Date.parse(visitedAt)
+  );
+}
+
+type ShellThread =
+  | { readonly kind: "thread"; readonly thread: Thread }
+  | { readonly kind: "sideChat"; readonly sideChat: SideChat };
+
+function toShellThread(value: unknown): ShellThread | undefined {
   const raw = record(value);
   const id = string(raw?.id);
   const projectId = string(raw?.projectId);
   if (raw === undefined || id === undefined || projectId === undefined) return undefined;
   if (raw.deletedAt != null || raw.archivedAt != null) return undefined;
   // Subagents and side chats live inside their parent's view; the sidebar lists neither
-  // (`isListedThreadLineage` in the contracts).
+  // (`isListedThreadLineage` in the contracts). Subagents already show as the parent's
+  // "waiting"; a side chat runs on its own, so keep whether it is working or unread.
   const lineage = record(raw.lineage);
-  if (lineage?.relationshipToParent === "subagent" || lineage?.sideChat === true) return undefined;
+  if (lineage?.relationshipToParent === "subagent") return undefined;
+  if (lineage?.sideChat === true) {
+    const working = raw.activeRunId != null && raw.pendingRuntimeRequest == null;
+    const sideChat: SideChat = {
+      id,
+      projectId,
+      parentThreadId: string(lineage.parentThreadId) ?? null,
+      working,
+      unread: isUnread(raw),
+    };
+    return { kind: "sideChat", sideChat };
+  }
   const completedAt = string(raw.latestRunCompletedAt);
-  const visitedAt = string(raw.lastVisitedAt);
   // Same rules as the app sidebar's status pills: an auth refresh isn't the user's
   // turn, and a proposed plan only waits on the user in plan mode once the run ends.
   const request = record(raw.pendingRuntimeRequest);
@@ -114,7 +156,7 @@ function toThread(value: unknown): Thread | undefined {
       raw.activeRunId == null);
   const working = raw.activeRunId != null && !needsInput;
   const tasks = Array.isArray(raw.pendingBackgroundTasks) ? raw.pendingBackgroundTasks : [];
-  return {
+  const thread: Thread = {
     id,
     projectId,
     title: string(raw.title) ?? "",
@@ -124,19 +166,14 @@ function toThread(value: unknown): Thread | undefined {
       !working &&
       !needsInput &&
       tasks.some((task) => HOLDING_TASK_KINDS.has(string(record(task)?.kind) ?? "")),
-    // A never-visited thread counts as read, as in the sidebar; otherwise every
-    // historical thread would light up.
-    unread:
-      raw.settledAt == null &&
-      completedAt !== undefined &&
-      visitedAt !== undefined &&
-      Date.parse(completedAt) > Date.parse(visitedAt),
+    unread: isUnread(raw),
     createdAt: string(raw.createdAt) ?? "",
     updatedAt: string(raw.updatedAt) ?? "",
     latestUserMessageAt: string(raw.latestUserMessageAt) ?? null,
     latestRunCompletedAt: completedAt ?? null,
     tags: strings(raw.tags),
   };
+  return { kind: "thread", thread };
 }
 
 let state: ShellState = {
@@ -144,6 +181,7 @@ let state: ShellState = {
   environmentId: null,
   projects: new Map(),
   threads: new Map(),
+  sideChats: new Map(),
 };
 const listeners = new Set<() => void>();
 
@@ -180,11 +218,13 @@ export function applyShellItem(item: unknown): void {
         if (project) projects.set(project.id, project);
       }
       const threads = new Map<string, Thread>();
+      const sideChats = new Map<string, SideChat>();
       for (const value of (snapshot?.threads as unknown[]) ?? []) {
-        const thread = toThread(value);
-        if (thread) threads.set(thread.id, thread);
+        const entry = toShellThread(value);
+        if (entry?.kind === "thread") threads.set(entry.thread.id, entry.thread);
+        else if (entry?.kind === "sideChat") sideChats.set(entry.sideChat.id, entry.sideChat);
       }
-      set({ projects, threads });
+      set({ projects, threads, sideChats });
       return;
     }
     case "project.updated": {
@@ -204,19 +244,24 @@ export function applyShellItem(item: unknown): void {
     case "thread.updated": {
       const id = string(record(raw?.thread)?.id);
       if (id === undefined) return;
-      const thread = raw?.location === "active" ? toThread(raw?.thread) : undefined;
+      const entry = raw?.location === "active" ? toShellThread(raw?.thread) : undefined;
       const threads = new Map(state.threads);
-      if (thread) threads.set(id, thread);
-      else threads.delete(id);
-      set({ threads });
+      const sideChats = new Map(state.sideChats);
+      threads.delete(id);
+      sideChats.delete(id);
+      if (entry?.kind === "thread") threads.set(id, entry.thread);
+      else if (entry?.kind === "sideChat") sideChats.set(id, entry.sideChat);
+      set({ threads, sideChats });
       return;
     }
     case "thread.removed": {
       const id = string(raw?.threadId);
-      if (id === undefined || !state.threads.has(id)) return;
+      if (id === undefined || !(state.threads.has(id) || state.sideChats.has(id))) return;
       const threads = new Map(state.threads);
+      const sideChats = new Map(state.sideChats);
       threads.delete(id);
-      set({ threads });
+      sideChats.delete(id);
+      set({ threads, sideChats });
       return;
     }
   }

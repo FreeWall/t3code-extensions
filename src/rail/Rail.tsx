@@ -13,7 +13,7 @@ import { ProjectIcon } from "./ProjectIcon.tsx";
 import { orderProjects, useOrderedProjects } from "./projects.ts";
 import { isPageOpen, openExtensionSettings, subscribePage } from "../settings-page/state.ts";
 import { railSettings } from "./settings.ts";
-import { getState, subscribe, type Project, type Thread } from "../store.ts";
+import { getState, subscribe, type Project, type SideChat, type Thread } from "../store.ts";
 
 interface ProjectActivity {
   readonly working: number;
@@ -25,6 +25,7 @@ interface ProjectActivity {
 
 function summarize(
   threads: ReadonlyMap<string, Thread>,
+  sideChats: ReadonlyMap<string, SideChat>,
   drafts: ReadonlyArray<Draft>,
   route: string,
 ): Map<string, ProjectActivity> {
@@ -49,6 +50,16 @@ function summarize(
     // the badge doesn't flash in between.
     else if (thread.unread && !route.endsWith(`/${thread.id}`)) {
       entry(thread.projectId).unread.push(thread);
+    }
+  }
+  for (const sideChat of sideChats.values()) {
+    if (sideChat.working) entry(sideChat.projectId).working += 1;
+    // A side chat has no route of its own: flag its parent, which opens it in a tab.
+    else if (sideChat.unread && sideChat.parentThreadId !== null) {
+      const parent = threads.get(sideChat.parentThreadId);
+      if (!parent || route.endsWith(`/${parent.id}`)) continue;
+      const found = entry(parent.projectId);
+      if (!found.needsInput.includes(parent) && !found.unread.includes(parent)) found.unread.push(parent);
     }
   }
   for (const draft of drafts) {
@@ -145,8 +156,8 @@ export function Rail() {
   useSlideOnReorder(slots, projects, drag?.id);
   useLayoutEffect(() => follow(), [projects]);
   const activity = useMemo(
-    () => summarize(state.threads, drafts, route),
-    [state.threads, drafts, route],
+    () => summarize(state.threads, state.sideChats, drafts, route),
+    [state.threads, state.sideChats, drafts, route],
   );
   // Hidden projects have no slot to mark, so "All projects" carries their activity.
   const hiddenActivity = useMemo(() => {
