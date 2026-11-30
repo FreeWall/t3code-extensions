@@ -410,7 +410,7 @@ export function Rail() {
                 data-waiting={!entry?.working && (entry?.waiting ?? 0) > 0}
                 {...tipProps(project.title, activitySummary(entry))}
                 onClick={() =>
-                  void selectScope(scopeLabel === project.title ? null : project.title)
+                  void selectScope(project.title)
                 }
               >
                 <span class="t3rail-icon">
