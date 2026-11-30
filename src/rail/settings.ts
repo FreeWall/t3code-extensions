@@ -7,6 +7,8 @@ export const isHexColor = (value: unknown): value is HexColor =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
 export interface RailSettings {
+  /** "wide" shows project names beside the icons. */
+  readonly width: "narrow" | "wide";
   /** "app" follows the sidebar's own project order instead of `projectOrder`. */
   readonly projectSort: "manual" | "app";
   /** Project ids in the order dragged on the rail. */
@@ -22,6 +24,7 @@ export interface RailSettings {
 export const railSettings = settingsSection(
   "rail",
   (raw): RailSettings => ({
+    width: raw.width === "wide" ? "wide" : "narrow",
     projectSort: raw.projectSort === "app" ? "app" : "manual",
     projectOrder: strings(raw.projectOrder),
     hiddenProjects: strings(raw.hiddenProjects),

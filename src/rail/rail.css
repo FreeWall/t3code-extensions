@@ -2,8 +2,14 @@
 
 html[data-t3rail] {
     --t3rail-width: 56px;
+    --t3rail-wide-width: 184px;
+    --t3rail-resize: 180ms cubic-bezier(0.2, 0, 0, 1);
     --t3rail-background: color-mix(in srgb, var(--sidebar, #18181b) 70%, black);
     --t3rail-shadow: rgb(0 0 0 / 0.4);
+}
+
+html[data-t3rail="wide"] {
+    --t3rail-width: var(--t3rail-wide-width);
 }
 
 /* Light theme (the app toggles `.dark` on <html>): only a slight shade under the
@@ -23,6 +29,7 @@ html[data-t3rail] #root {
     width: auto;
     max-width: none;
     transform: translateZ(0);
+    transition: left var(--t3rail-resize);
 }
 
 .t3rail {
@@ -33,6 +40,7 @@ html[data-t3rail] #root {
     flex-direction: column;
     align-items: center;
     width: var(--t3rail-width);
+    transition: width var(--t3rail-resize);
     padding-top: var(--workspace-topbar-height, 52px);
     padding-bottom: 12px;
     background: var(--t3rail-background);
@@ -66,11 +74,12 @@ html[data-t3rail] #root {
     background: color-mix(in srgb, var(--muted-foreground, #a1a1aa) 25%, transparent);
 }
 
+/* Items sit 8px from the left edge: centered in the narrow rail, full width in the wide one. */
 .t3rail-slot {
     position: relative;
     display: flex;
-    justify-content: center;
     width: 100%;
+    padding: 0 8px;
 }
 
 .t3rail-slot[data-dragging="true"] {
@@ -85,18 +94,73 @@ html[data-t3rail] #root {
 .t3rail-item {
     position: relative;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: center;
     width: 40px;
     height: 40px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: 20px;
     background: color-mix(in srgb, var(--muted-foreground, #a1a1aa) 12%, transparent);
     color: var(--contrast-foreground);
     cursor: pointer;
     overflow: hidden;
+    transition:
+        width var(--t3rail-resize),
+        border-radius var(--t3rail-resize);
     -webkit-app-region: no-drag;
+}
+
+html[data-t3rail="wide"] .t3rail-item {
+    width: 100%;
+    border-radius: 10px;
+}
+
+/* Square box the icon (and its activity ring) is centered in; the label follows. */
+.t3rail-icon {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+
+/* Clipped by the narrow item and fades in as the rail widens. Sized for the wide
+   rail (minus slot padding and icon), so it's revealed rather than re-ellipsized. */
+.t3rail-label {
+    flex: none;
+    width: calc(var(--t3rail-wide-width) - 56px);
+    padding-right: 10px;
+    overflow: hidden;
+    color: var(--muted-foreground, #a1a1aa);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--t3rail-resize);
+}
+
+html[data-t3rail="wide"] .t3rail-label {
+    opacity: 1;
+}
+
+.t3rail-item:hover .t3rail-label,
+.t3rail-item[data-active="true"] .t3rail-label {
+    color: var(--foreground, #f5f5f5);
+}
+
+/* Room for the badge and pen, which sit at the item's right end in the wide rail. */
+html[data-t3rail="wide"] .t3rail-slot:is(:has(.t3rail-badge), :has(.t3rail-draft)) .t3rail-label {
+    padding-right: 36px;
+}
+
+html[data-t3rail="wide"] .t3rail-slot:has(.t3rail-badge):has(.t3rail-draft) .t3rail-label {
+    padding-right: 60px;
 }
 
 .t3rail-item:hover,
@@ -104,12 +168,14 @@ html[data-t3rail] #root {
     background: color-mix(in srgb, var(--muted-foreground, #a1a1aa) 22%, transparent);
 }
 
-.t3rail-all svg {
+.t3rail-all svg,
+.t3rail-tool svg {
     width: 20px;
     height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
+    stroke-linecap: round;
     stroke-linejoin: round;
 }
 
@@ -132,8 +198,8 @@ html[data-t3rail] #root {
 }
 
 /* Running agents: a slow ring around the icon. */
-.t3rail-item[data-working="true"]::after,
-.t3rail-item[data-waiting="true"]::after {
+html[data-t3rail="narrow"] .t3rail-item[data-working="true"] .t3rail-icon::after,
+html[data-t3rail="narrow"] .t3rail-item[data-waiting="true"] .t3rail-icon::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -145,7 +211,7 @@ html[data-t3rail] #root {
 }
 
 /* Settled, but subagents still run in the background. */
-.t3rail-item[data-waiting="true"]::after {
+html[data-t3rail="narrow"] .t3rail-item[data-waiting="true"] .t3rail-icon::after {
     border: 2px dashed var(--contrast-muted-foreground);
     animation-duration: 6s;
 }
@@ -156,20 +222,131 @@ html[data-t3rail] #root {
     }
 }
 
+/* Wide rail: a ring would cut across square favicons, so an arc runs around the
+   tile's border instead. `pathLength="100"` makes the dash units a percent of the
+   border, so it moves at the same speed along every side. */
+.t3rail-sweep {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+html[data-t3rail="wide"] .t3rail-item[data-waiting="true"] .t3rail-sweep {
+    display: block;
+}
+
+/* Working: a line gliding back and forth along the tile's bottom edge. Its center
+   moves with one animation; faded ends keep it soft. `::before` is a blurred copy, its glow. */
+html[data-t3rail="wide"] .t3rail-item[data-working="true"]::before,
+html[data-t3rail="wide"] .t3rail-item[data-working="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 12px;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--info-foreground), transparent);
+    transform: translateX(-50%);
+    animation:
+        t3rail-scan-move 0.7s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+html[data-t3rail="wide"] .t3rail-item[data-working="true"]::before {
+    bottom: -2px;
+    height: 6px;
+    filter: blur(4px);
+    opacity: 0.9;
+}
+
+@keyframes t3rail-scan-move {
+    to {
+        left: calc(100% - 12px);
+    }
+}
+
+.t3rail-sweep rect {
+    x: 1px;
+    y: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    /* Tile radius minus half the stroke. */
+    rx: 9px;
+    fill: none;
+    stroke: var(--info-foreground);
+    stroke-width: 2;
+    stroke-linecap: round;
+    /* Two arcs on opposite sides: the pattern repeats twice per lap. */
+    stroke-dasharray: 20 30;
+    animation: t3rail-dash 2s linear infinite;
+}
+
+.t3rail-item[data-waiting="true"] .t3rail-sweep rect {
+    stroke: var(--contrast-muted-foreground);
+    stroke-dasharray: 1.5;
+    animation-duration: 20s;
+}
+
+@keyframes t3rail-dash {
+    to {
+        stroke-dashoffset: -100;
+    }
+}
+
 .t3rail-badge {
     position: absolute;
     right: 4px;
     bottom: -3px;
-    min-width: 18px;
-    width: 20px;
+    min-width: 20px;
     height: 20px;
+    padding: 0 3px;
     border: 3px solid var(--t3rail-background);
     border-radius: 9px;
     background: #f23f43;
     color: white;
-    font: 700 10px/12px system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
     cursor: pointer;
     -webkit-app-region: no-drag;
+}
+
+.t3rail-badge:hover {
+    box-shadow: 0 0px 0px 2px #f23f43;
+}
+
+html[data-t3rail="wide"] .t3rail-badge:hover {
+    box-shadow: 0 0px 0px 3px var(--t3rail-background), 0 0px 0px 5px #f23f43;
+}
+
+/* Wide rail: badge and pen inline at the item's right end, no cutout border. */
+html[data-t3rail="wide"] :is(.t3rail-badge, .t3rail-draft) {
+    top: 50%;
+    bottom: auto;
+    right: 16px;
+    border: 0;
+    transform: translateY(-50%);
+}
+
+html[data-t3rail="wide"] .t3rail-badge {
+    font-size: 12px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 10px;
+}
+
+html[data-t3rail="wide"] .t3rail-badge:hover {
+    line-height: inherit;
+}
+
+html[data-t3rail="wide"] .t3rail-draft {
+    background: transparent;
+}
+
+html[data-t3rail="wide"] .t3rail-slot:has(.t3rail-badge) .t3rail-draft {
+    right: 42px;
 }
 
 /* Unsent draft: the sidebar's warning-tinted pen, top-right of the icon. */
@@ -232,26 +409,39 @@ html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
     letter-spacing: -0.02em;
 }
 
-.t3rail-settings-toggle {
+/* Settings and width toggle: plain icons, a tile only on hover. */
+.t3rail-footer {
+    display: flex;
     flex-shrink: 0;
-    margin-top: 8px;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 8px 0;
+}
+
+.t3rail-tool {
+    height: 36px;
     background: transparent;
     color: var(--muted-foreground, #a1a1aa);
 }
 
-.t3rail-settings-toggle:hover,
-.t3rail-settings-toggle[data-active="true"] {
+.t3rail-tool .t3rail-icon {
+    height: 36px;
+}
+
+.t3rail-tool:hover,
+.t3rail-tool[data-active="true"] {
     color: var(--foreground, #f5f5f5);
 }
 
-.t3rail-settings-toggle svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.t3rail-tool:not(:hover, [data-active="true"]) {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-t3rail] {
+        --t3rail-resize: 0s;
+    }
 }
 
 /* Project list in the rail's section of the Extensions settings page. */

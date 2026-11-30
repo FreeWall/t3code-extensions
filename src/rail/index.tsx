@@ -4,6 +4,7 @@ import { render } from "preact";
 import type { Extension } from "../extension.ts";
 import { Rail } from "./Rail.tsx";
 import { RailSettings } from "./RailSettings.tsx";
+import { railSettings } from "./settings.ts";
 import styles from "./rail.css";
 
 export const rail: Extension = {
@@ -17,7 +18,8 @@ export const rail: Extension = {
     const host = document.createElement("div");
     host.id = "t3rail-root";
     document.body.prepend(host);
-    document.documentElement.dataset.t3rail = "";
+    // Set before the first paint, so a wide rail doesn't animate open on load.
+    document.documentElement.dataset.t3rail = railSettings.get().width;
     render(<Rail />, host);
     return () => {
       render(null, host);

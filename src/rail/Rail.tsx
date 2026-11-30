@@ -11,7 +11,6 @@ import { activeRoute, navigate, readScopeLabel, selectScope, watchScope } from "
 import { getDrafts, subscribeDrafts, type Draft } from "../drafts.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { orderProjects, useOrderedProjects } from "./projects.ts";
-import { isPageOpen, openExtensionSettings, subscribePage } from "../settings-page/state.ts";
 import { railSettings } from "./settings.ts";
 import { getState, subscribe, type Project, type SideChat, type Thread } from "../store.ts";
 
@@ -96,6 +95,15 @@ function tooltip(project: Project, activity: ProjectActivity | undefined): strin
   return parts.join(" · ");
 }
 
+/** Activity arc around a wide rail's item; CSS shows it while the item is working. */
+function Sweep() {
+  return (
+    <svg class="t3rail-sweep" aria-hidden="true">
+      <rect pathLength="100" />
+    </svg>
+  );
+}
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** FLIP: slides slots from where they are on screen whenever the order changes. */
@@ -144,7 +152,6 @@ export function Rail() {
   const pointer = useRef<{ grab: number; clientY: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const slots = useRef(new Map<string, HTMLDivElement>()).current;
-  const settingsOpen = useSyncExternalStore(subscribePage, isPageOpen);
   const live = state.status === "live";
   const manual = settings.projectSort === "manual";
   const allProjects = useOrderedProjects();
@@ -153,6 +160,11 @@ export function Rail() {
     const ordered = drag ? orderProjects(allProjects, drag.order) : allProjects;
     return ordered.filter((project) => !hidden.has(project.id));
   }, [allProjects, drag, hidden]);
+  const wide = settings.width === "wide";
+  // `#root` makes room for the rail through `--t3rail-width`, set per width on <html>.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.t3rail = settings.width;
+  }, [settings.width]);
   useSlideOnReorder(slots, projects, drag?.id);
   useLayoutEffect(() => follow(), [projects]);
   const activity = useMemo(
@@ -276,6 +288,7 @@ export function Rail() {
       }}
     >
       <div class="t3rail-slot">
+        <span class="t3rail-pill" />
         <button
           type="button"
           class="t3rail-item t3rail-all"
@@ -285,9 +298,13 @@ export function Rail() {
           title="All projects"
           onClick={() => void selectScope(null)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          </svg>
+          <span class="t3rail-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+          </span>
+          <span class="t3rail-label">All projects</span>
+          <Sweep />
         </button>
         {hiddenAttention.length > 0 ? (
           <button
@@ -336,7 +353,11 @@ export function Rail() {
                   void selectScope(scopeLabel === project.title ? null : project.title)
                 }
               >
-                <ProjectIcon project={project} live={live} />
+                <span class="t3rail-icon">
+                  <ProjectIcon project={project} live={live} />
+                </span>
+                <span class="t3rail-label">{project.title}</span>
+                <Sweep />
               </button>
               {attention.length > 0 ? (
                 <button
@@ -369,18 +390,24 @@ export function Rail() {
           );
         })}
       </div>
-      <button
-        type="button"
-        class="t3rail-item t3rail-settings-toggle"
-        data-active={settingsOpen}
-        title="Extension settings"
-        onClick={() => openExtensionSettings("rail")}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-      </button>
+      <div class="t3rail-footer">
+        <button
+          type="button"
+          class="t3rail-item t3rail-tool"
+          title={wide ? "Collapse rail" : "Expand rail"}
+          aria-expanded={wide}
+          onClick={() => railSettings.update({ width: wide ? "narrow" : "wide" })}
+        >
+          <span class="t3rail-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M9 3v18" />
+              <path d={wide ? "m16 15-3-3 3-3" : "m14 9 3 3-3 3"} />
+            </svg>
+          </span>
+          <span class="t3rail-label">Collapse</span>
+        </button>
+      </div>
     </nav>
   );
 }

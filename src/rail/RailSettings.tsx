@@ -11,6 +11,11 @@ const SORT_OPTIONS = [
   { value: "app", label: "Same as sidebar", title: "Follow the sort set in the app's sidebar" },
 ] as const;
 
+const WIDTH_OPTIONS = [
+  { value: "narrow", label: "Narrow", title: "Icons only" },
+  { value: "wide", label: "Wide", title: "Icons with project names" },
+] as const;
+
 const COLOR_OPTIONS = [
   { value: "theme", label: "Theme", title: "Derived from the app theme" },
   { value: "custom", label: "Custom" },
@@ -76,6 +81,14 @@ export function RailSettings() {
   return (
     <>
       <Section title="Appearance">
+        <Row title="Width" description="Show project names beside the icons">
+          <Segmented
+            value={settings.width}
+            label="Rail width"
+            options={WIDTH_OPTIONS}
+            onChange={(width) => railSettings.update({ width })}
+          />
+        </Row>
         <ColorRow
           title="Background"
           description="Rail background color"

@@ -27,6 +27,8 @@ One icon per project:
 - An amber pen marks a project with an unsent composer draft; clicking it opens the draft.
 - A spinning ring shows a project with a running agent, side chats included.
 - Projects can be reordered by drag and drop, or follow the app sidebar's own sort.
+- The button at the bottom switches between a narrow rail (icons) and a wide one (icons with project
+  names); also under Appearance in its settings (`width`: `narrow` | `wide`).
 - The gear at the bottom opens the rail's section of the Extensions settings: pick the order, move
   projects up and down, and switch a project off to hide it from the rail. It stays in the app's
   own project picker.
