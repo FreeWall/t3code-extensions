@@ -438,7 +438,66 @@ html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
     background: transparent;
 }
 
+/* Name popover beside a narrow rail's item. Fixed, so the scrolling list can't clip it;
+   left/top (the item's right edge, centered) come inline. */
+.t3rail-tooltip {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 260px;
+    margin-left: 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--border, #3f3f46);
+    border-radius: 8px;
+    background: var(--popover, #18181b);
+    color: var(--popover-foreground, var(--foreground, #fafafa));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    font-size: 13px;
+    pointer-events: none;
+    transform: translateY(-50%);
+    animation: t3rail-tooltip-in 120ms ease-out;
+}
+
+/* Arrow pointing at the item. */
+.t3rail-tooltip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -5px;
+    width: 8px;
+    height: 8px;
+    border-bottom: inherit;
+    border-left: inherit;
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.t3rail-tooltip-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.t3rail-tooltip-detail {
+    color: var(--muted-foreground, #a1a1aa);
+    font-size: 12px;
+}
+
+@keyframes t3rail-tooltip-in {
+    from {
+        opacity: 0;
+        transform: translate(-4px, -50%);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .t3rail-tooltip {
+        animation: none;
+    }
+
     html[data-t3rail] {
         --t3rail-resize: 0s;
     }

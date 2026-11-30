@@ -85,14 +85,33 @@ function useAppLocation(): { scopeLabel: string | null; route: string } {
   return { scopeLabel, route };
 }
 
-function tooltip(project: Project, activity: ProjectActivity | undefined): string {
-  const parts = [project.title];
+/** The project's activity, for its tooltip. */
+function activitySummary(activity: ProjectActivity | undefined): string {
+  const parts: string[] = [];
   if (activity?.needsInput.length) parts.push(`${activity.needsInput.length} waiting for you`);
   if (activity?.working) parts.push(`${activity.working} working`);
   if (activity?.waiting) parts.push(`${activity.waiting} waiting on background work`);
   if (activity?.unread.length) parts.push(`${activity.unread.length} finished`);
   if (activity?.drafts.length) parts.push(`${activity.drafts.length} unsent draft`);
   return parts.join(" · ");
+}
+
+interface Tip {
+  readonly title: string;
+  readonly detail: string;
+  /** Viewport coordinates of the item's right edge, vertically centered. */
+  readonly left: number;
+  readonly top: number;
+}
+
+/** Name popover beside a narrow rail's item; fixed, so the scrolling list doesn't clip it. */
+function RailTooltip({ tip }: { tip: Tip }) {
+  return (
+    <div class="t3rail-tooltip" role="tooltip" style={{ left: tip.left, top: tip.top }}>
+      <span class="t3rail-tooltip-title">{tip.title}</span>
+      {tip.detail ? <span class="t3rail-tooltip-detail">{tip.detail}</span> : null}
+    </div>
+  );
 }
 
 /** Activity arc around a wide rail's item; CSS shows it while the item is working. */
@@ -184,6 +203,46 @@ export function Rail() {
     };
   }, [allProjects, hidden, activity]);
   const hiddenAttention = hiddenActivity.attention;
+  const [tip, setTip] = useState<Tip | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const hideTip = () => {
+    clearTimeout(hideTimer.current);
+    setTip(null);
+  };
+  // Selecting a project briefly lays the app's scope picker over the rail, a leave and
+  // re-enter in quick succession; a short grace keeps that from blinking the tip.
+  const leaveTip = () => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setTip(null), 100);
+  };
+  // Expanding the rail drops the hover handlers, so a shown tip would never hear the leave.
+  useEffect(hideTip, [wide]);
+  /** Hover/focus props for an item; the wide rail shows its label, so it keeps a native title. */
+  const tipProps = (title: string, detail: string) =>
+    wide
+      ? { title: detail ? `${title} · ${detail}` : title }
+      : {
+          "aria-label": title,
+          onPointerEnter: (event: PointerEvent) => showTip(event.currentTarget, title, detail),
+          onPointerLeave: leaveTip,
+          // Keyboard focus only: a click focuses too, and the app then takes focus back.
+          onFocus: (event: FocusEvent) => {
+            const target = event.currentTarget;
+            if (target instanceof HTMLElement && target.matches(":focus-visible")) {
+              showTip(target, title, detail);
+            }
+          },
+          onBlur: (event: FocusEvent) => {
+            const target = event.currentTarget;
+            if (target instanceof HTMLElement && !target.matches(":hover")) hideTip();
+          },
+        };
+  const showTip = (target: EventTarget | null, title: string, detail: string) => {
+    if (!(target instanceof HTMLElement) || dragRef.current) return;
+    clearTimeout(hideTimer.current);
+    const rect = target.getBoundingClientRect();
+    setTip({ title, detail, left: rect.right, top: rect.top + rect.height / 2 });
+  };
 
   const listY = (list: HTMLElement, clientY: number) =>
     clientY - list.getBoundingClientRect().top + list.scrollTop;
@@ -230,6 +289,7 @@ export function Rail() {
         if (Math.abs(moved.clientY - startY) < DRAG_THRESHOLD) return;
         pointer.current = { grab, clientY: moved.clientY };
         el.setPointerCapture(pointerId);
+        hideTip();
         dragRef.current = { id, order: allProjects.map((project) => project.id) };
         setDrag(dragRef.current);
       }
@@ -295,7 +355,7 @@ export function Rail() {
           data-active={scopeLabel === null}
           data-working={hiddenActivity.working}
           data-waiting={!hiddenActivity.working && hiddenActivity.waiting}
-          title="All projects"
+          {...tipProps("All projects", "")}
           onClick={() => void selectScope(null)}
         >
           <span class="t3rail-icon">
@@ -322,7 +382,7 @@ export function Rail() {
         ) : null}
       </div>
       <div class="t3rail-separator" />
-      <div class="t3rail-list" ref={listRef}>
+      <div class="t3rail-list" ref={listRef} onScroll={hideTip}>
         {projects.map((project) => {
           const entry = activity.get(project.id);
           // Waiting threads first: they block an agent, a finished one doesn't.
@@ -348,7 +408,7 @@ export function Rail() {
                 data-active={scopeLabel === project.title}
                 data-working={(entry?.working ?? 0) > 0}
                 data-waiting={!entry?.working && (entry?.waiting ?? 0) > 0}
-                title={tooltip(project, entry)}
+                {...tipProps(project.title, activitySummary(entry))}
                 onClick={() =>
                   void selectScope(scopeLabel === project.title ? null : project.title)
                 }
@@ -408,6 +468,7 @@ export function Rail() {
           <span class="t3rail-label">Collapse</span>
         </button>
       </div>
+      {tip && !wide && !drag ? <RailTooltip tip={tip} /> : null}
     </nav>
   );
 }
