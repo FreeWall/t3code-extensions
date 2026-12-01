@@ -15,6 +15,10 @@ export interface RailSettings {
   readonly projectOrder: ReadonlyArray<string>;
   /** Project ids left off the rail; the app's own project picker still lists them. */
   readonly hiddenProjects: ReadonlyArray<string>;
+  /** Project ids with a divider above them on the rail. */
+  readonly dividersAbove: ReadonlyArray<string>;
+  /** Project ids with a divider below them on the rail. */
+  readonly dividersBelow: ReadonlyArray<string>;
   /** Overrides the theme-derived rail background; null follows the theme. */
   readonly background: HexColor | null;
   /** Overrides the active project indicator's `--primary`; null follows the theme. */
@@ -28,6 +32,8 @@ export const railSettings = settingsSection(
     projectSort: raw.projectSort === "app" ? "app" : "manual",
     projectOrder: strings(raw.projectOrder),
     hiddenProjects: strings(raw.hiddenProjects),
+    dividersAbove: strings(raw.dividersAbove),
+    dividersBelow: strings(raw.dividersBelow),
     background: isHexColor(raw.background) ? raw.background : null,
     pillBackground: isHexColor(raw.pillBackground) ? raw.pillBackground : null,
   }),

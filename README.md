@@ -31,7 +31,8 @@ One icon per project:
   names); also under Appearance in its settings (`width`: `narrow` | `wide`).
 - The gear at the bottom opens the rail's section of the Extensions settings: pick the order, move
   projects up and down, and switch a project off to hide it from the rail. It stays in the app's
-  own project picker.
+  own project picker. The divider buttons on a project put a separator above
+  (`dividersAbove`) or below (`dividersBelow`) it on the rail; it moves with the project.
 
 ## Usage bar
 
@@ -110,7 +111,9 @@ All extensions share `~/.config/t3code-extensions/settings.json`, one object per
   "rail": {
     "projectSort": "manual",
     "projectOrder": ["<project id>", "..."],
-    "hiddenProjects": ["<project id>"]
+    "hiddenProjects": ["<project id>"],
+    "dividersAbove": ["<project id>"],
+    "dividersBelow": ["<project id>"]
   },
   "usage": {
     "order": ["<provider instance id>", "..."],

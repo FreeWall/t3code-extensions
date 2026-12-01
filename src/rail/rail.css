@@ -75,6 +75,12 @@ html[data-t3rail] #root {
     background: color-mix(in srgb, var(--muted-foreground, #a1a1aa) 25%, transparent);
 }
 
+/* Between projects the list's gap spaces it. */
+.t3rail-list > .t3rail-separator {
+    flex-shrink: 0;
+    margin: 0;
+}
+
 /* Items sit 8px from the left edge: centered in the narrow rail, full width in the wide one. */
 .t3rail-slot {
     position: relative;
@@ -558,3 +564,39 @@ html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
     gap: 4px;
 }
 
+
+.t3rail-settings-row {
+    position: relative;
+}
+
+.t3rail-settings-row[data-divider-above="true"] {
+    margin-top: 9px;
+}
+
+.t3rail-settings-row[data-divider-below="true"] {
+    margin-bottom: 9px;
+}
+
+/* Divider lines above/below a row, as on the rail. */
+.t3rail-settings-row[data-divider-above="true"]::before,
+.t3rail-settings-row[data-divider-below="true"]::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    height: 1px;
+    background: color-mix(in srgb, var(--muted-foreground, #a1a1aa) 25%, transparent);
+}
+
+.t3rail-settings-row[data-divider-above="true"]::before {
+    top: -5px;
+}
+
+.t3rail-settings-row[data-divider-below="true"]::after {
+    bottom: -5px;
+}
+
+.t3ext-move[aria-pressed="true"] {
+    color: var(--contrast-foreground, currentColor);
+    background: color-mix(in srgb, var(--accent, #27272a) 60%, transparent);
+}

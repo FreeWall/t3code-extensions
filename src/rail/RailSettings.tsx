@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "preact/compat";
 
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { useOrderedProjects } from "./projects.ts";
-import { railSettings } from "./settings.ts";
+import { railSettings, type RailSettings as Settings } from "./settings.ts";
 import { getState, subscribe } from "../store.ts";
 import { ColorInput, MoveButtons, Row, Section, Segmented, Switch } from "../ui/index.tsx";
 
@@ -10,6 +10,12 @@ const SORT_OPTIONS = [
   { value: "manual", label: "Manual", title: "Drag on the rail or use the arrows below" },
   { value: "app", label: "Same as sidebar", title: "Follow the sort set in the app's sidebar" },
 ] as const;
+
+type DividerSide = "above" | "below";
+const DIVIDER_KEYS = { above: "dividersAbove", below: "dividersBelow" } as const satisfies Record<
+  DividerSide,
+  keyof Settings
+>;
 
 const WIDTH_OPTIONS = [
   { value: "narrow", label: "Narrow", title: "Icons only" },
@@ -73,6 +79,13 @@ export function RailSettings() {
     railSettings.update({ projectOrder: ids });
   };
 
+  const dividers = { above: new Set(settings.dividersAbove), below: new Set(settings.dividersBelow) };
+  const setDivider = (side: DividerSide, id: string, on: boolean) => {
+    const key = DIVIDER_KEYS[side];
+    const others = settings[key].filter((other) => other !== id);
+    railSettings.update({ [key]: on ? [...others, id] : others });
+  };
+
   const setVisible = (id: string, visible: boolean) => {
     const others = settings.hiddenProjects.filter((other) => other !== id);
     railSettings.update({ hiddenProjects: visible ? others : [...others, id] });
@@ -118,6 +131,8 @@ export function RailSettings() {
               <div
                 key={project.id}
                 class="t3rail-settings-row"
+                data-divider-above={dividers.above.has(project.id)}
+                data-divider-below={dividers.below.has(project.id)}
                 data-hidden={!visible}
                 title={project.workspaceRoot}
               >
@@ -133,6 +148,36 @@ export function RailSettings() {
                     disabled={!manual}
                     onMove={(direction) => move(index, direction)}
                   />
+                  {(["above", "below"] as const).map((side) => {
+                    const on = dividers[side].has(project.id);
+                    return (
+                      <button
+                        key={side}
+                        type="button"
+                        class="t3ext-move"
+                        title={`${on ? "Remove" : "Add"} divider ${side}`}
+                        aria-label={`Divider ${side} ${project.title}`}
+                        aria-pressed={on}
+                        onClick={() => setDivider(side, project.id, !on)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          {side === "above" ? (
+                            <>
+                              <path d="M5 3h14" />
+                              <path d="m18 13-6-6-6 6" />
+                              <path d="M12 7v14" />
+                            </>
+                          ) : (
+                            <>
+                              <path d="M12 17V3" />
+                              <path d="m6 11 6 6 6-6" />
+                              <path d="M19 21H5" />
+                            </>
+                          )}
+                        </svg>
+                      </button>
+                    );
+                  })}
                   <Switch
                     checked={visible}
                     label={`Show ${project.title} on the rail`}

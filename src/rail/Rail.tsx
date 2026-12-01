@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -175,10 +176,26 @@ export function Rail() {
   const manual = settings.projectSort === "manual";
   const allProjects = useOrderedProjects();
   const hidden = useMemo(() => new Set(settings.hiddenProjects), [settings.hiddenProjects]);
-  const projects = useMemo(() => {
+  const { projects, dividerBefore } = useMemo(() => {
     const ordered = drag ? orderProjects(allProjects, drag.order) : allProjects;
-    return ordered.filter((project) => !hidden.has(project.id));
-  }, [allProjects, drag, hidden]);
+    // A hidden project's divider lands before the next visible project; none goes
+    // first or last, and adjacent ones collapse into one.
+    const above = new Set(settings.dividersAbove);
+    const below = new Set(settings.dividersBelow);
+    const dividerBefore = new Set<string>();
+    let pending = false;
+    let seenVisible = false;
+    for (const project of ordered) {
+      if (above.has(project.id)) pending = true;
+      if (!hidden.has(project.id)) {
+        if (pending && seenVisible) dividerBefore.add(project.id);
+        pending = false;
+        seenVisible = true;
+      }
+      if (below.has(project.id)) pending = true;
+    }
+    return { projects: ordered.filter((project) => !hidden.has(project.id)), dividerBefore };
+  }, [allProjects, drag, hidden, settings.dividersAbove, settings.dividersBelow]);
   const wide = settings.width === "wide";
   // `#root` makes room for the rail through `--t3rail-width`, set per width on <html>.
   useLayoutEffect(() => {
@@ -389,64 +406,66 @@ export function Rail() {
           const attention = [...(entry?.needsInput ?? []), ...(entry?.unread ?? [])];
           const draft = entry?.drafts[0];
           return (
-            <div
-              key={project.id}
-              class="t3rail-slot"
-              ref={(el) => {
-                if (el) slots.set(project.id, el);
-                else slots.delete(project.id);
-              }}
-              data-dragging={drag?.id === project.id}
-              onPointerDown={(event) => pressProject(event, project.id)}
-              // Native drag of the favicon would steal the pointer.
-              onDragStart={(event) => event.preventDefault()}
-            >
-              <span class="t3rail-pill" />
-              <button
-                type="button"
-                class="t3rail-item"
-                data-active={scopeLabel === project.title}
-                data-working={(entry?.working ?? 0) > 0}
-                data-waiting={!entry?.working && (entry?.waiting ?? 0) > 0}
-                {...tipProps(project.title, activitySummary(entry))}
-                onClick={() =>
-                  void selectScope(project.title)
-                }
+            <Fragment key={project.id}>
+              {dividerBefore.has(project.id) ? <div class="t3rail-separator" /> : null}
+              <div
+                class="t3rail-slot"
+                ref={(el) => {
+                  if (el) slots.set(project.id, el);
+                  else slots.delete(project.id);
+                }}
+                data-dragging={drag?.id === project.id}
+                onPointerDown={(event) => pressProject(event, project.id)}
+                // Native drag of the favicon would steal the pointer.
+                onDragStart={(event) => event.preventDefault()}
               >
-                <span class="t3rail-icon">
-                  <ProjectIcon project={project} live={live} />
-                </span>
-                <span class="t3rail-label">{project.title}</span>
-                <Sweep />
-              </button>
-              {attention.length > 0 ? (
+                <span class="t3rail-pill" />
                 <button
                   type="button"
-                  class="t3rail-badge"
-                  title={`Open "${attention[0]!.title}"`}
-                  onClick={() => openThread(project, attention[0]!)}
-                >
-                  {attention.length}
-                </button>
-              ) : null}
-              {draft ? (
-                <button
-                  type="button"
-                  class="t3rail-draft"
-                  title={
-                    entry!.drafts.length > 1
-                      ? `${entry!.drafts.length} unsent drafts`
-                      : "Open unsent draft"
+                  class="t3rail-item"
+                  data-active={scopeLabel === project.title}
+                  data-working={(entry?.working ?? 0) > 0}
+                  data-waiting={!entry?.working && (entry?.waiting ?? 0) > 0}
+                  {...tipProps(project.title, activitySummary(entry))}
+                  onClick={() =>
+                    void selectScope(project.title)
                   }
-                  onClick={() => void openInProject(project, draft.path)}
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
-                  </svg>
+                  <span class="t3rail-icon">
+                    <ProjectIcon project={project} live={live} />
+                  </span>
+                  <span class="t3rail-label">{project.title}</span>
+                  <Sweep />
                 </button>
-              ) : null}
-            </div>
+                {attention.length > 0 ? (
+                  <button
+                    type="button"
+                    class="t3rail-badge"
+                    title={`Open "${attention[0]!.title}"`}
+                    onClick={() => openThread(project, attention[0]!)}
+                  >
+                    {attention.length}
+                  </button>
+                ) : null}
+                {draft ? (
+                  <button
+                    type="button"
+                    class="t3rail-draft"
+                    title={
+                      entry!.drafts.length > 1
+                        ? `${entry!.drafts.length} unsent drafts`
+                        : "Open unsent draft"
+                    }
+                    onClick={() => void openInProject(project, draft.path)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+                    </svg>
+                  </button>
+                ) : null}
+              </div>
+            </Fragment>
           );
         })}
       </div>
