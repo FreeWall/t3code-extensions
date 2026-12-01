@@ -135,12 +135,18 @@ html[data-t3rail="wide"] .t3rail-item {
     border-radius: 50%;
 }
 
+html[data-t3rail="wide"] .t3rail-icon {
+    width: 36px;
+    padding-left: 4px;
+}
+
 /* Clipped by the narrow item and fades in as the rail widens. Sized for the wide
    rail (minus slot padding and icon), so it's revealed rather than re-ellipsized. */
 .t3rail-label {
     flex: none;
-    width: calc(var(--t3rail-wide-width) - 56px);
-    padding-right: 10px;
+    width: calc(var(--t3rail-wide-width) - 52px);
+    padding-left: 2px;
+    padding-right: 6px;
     overflow: hidden;
     color: var(--muted-foreground, #a1a1aa);
     font-size: 13px;
@@ -229,21 +235,8 @@ html[data-t3rail="narrow"] .t3rail-item[data-waiting="true"] .t3rail-icon::after
     }
 }
 
-/* Wide rail: a ring would cut across square favicons, so an arc runs around the
-   tile's border instead. `pathLength="100"` makes the dash units a percent of the
-   border, so it moves at the same speed along every side. */
-.t3rail-sweep {
-    position: absolute;
-    inset: 0;
-    display: none;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
-html[data-t3rail="wide"] .t3rail-item[data-waiting="true"] .t3rail-sweep {
-    display: block;
-}
+/* Wide rail: a ring would cut across square favicons, so activity shows as a line
+   along the tile's bottom edge instead. */
 
 /* Working: a line gliding back and forth along the tile's bottom edge. Its center
    moves with one animation; faded ends keep it soft. `::before` is a blurred copy, its glow. */
@@ -275,31 +268,27 @@ html[data-t3rail="wide"] .t3rail-item[data-working="true"]::before {
     }
 }
 
-.t3rail-sweep rect {
-    x: 1px;
-    y: 1px;
-    width: calc(100% - 2px);
-    height: calc(100% - 2px);
-    /* Tile radius minus half the stroke. */
-    rx: 9px;
-    fill: none;
-    stroke: var(--info-foreground);
-    stroke-width: 2;
-    stroke-linecap: round;
-    /* Two arcs on opposite sides: the pattern repeats twice per lap. */
-    stroke-dasharray: 20 30;
-    animation: t3rail-dash 2s linear infinite;
+/* Settled, but subagents still run in the background: dashes crawling to the right. */
+html[data-t3rail="wide"] .t3rail-item[data-waiting="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0px;
+    width: 100%;
+    height: 2px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--contrast-muted-foreground) 0 6px,
+        transparent 6px 12px
+    );
+    animation: t3rail-crawl 0.4s linear infinite;
+    pointer-events: none;
 }
 
-.t3rail-item[data-waiting="true"] .t3rail-sweep rect {
-    stroke: var(--contrast-muted-foreground);
-    stroke-dasharray: 1.5;
-    animation-duration: 20s;
-}
-
-@keyframes t3rail-dash {
+/* One dash period per loop, so it repeats seamlessly. */
+@keyframes t3rail-crawl {
     to {
-        stroke-dashoffset: -100;
+        background-position-x: 12px;
     }
 }
 
@@ -389,6 +378,12 @@ html[data-t3rail="wide"] .t3rail-slot:has(.t3rail-badge) .t3rail-draft {
     width: 24px;
     height: 24px;
     object-fit: contain;
+    transition: width var(--t3rail-resize), height var(--t3rail-resize);
+}
+
+html[data-t3rail="wide"] .t3rail-favicon {
+    width: 20px;
+    height: 20px;
 }
 
 .t3rail-monogram,
@@ -404,6 +399,12 @@ html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
 .t3rail-lucide {
     width: 22px;
     height: 22px;
+    transition: width var(--t3rail-resize), height var(--t3rail-resize);
+}
+
+html[data-t3rail="wide"] .t3rail-lucide {
+    width: 20px;
+    height: 20px;
 }
 
 .t3rail-emoji {
@@ -427,13 +428,8 @@ html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
 }
 
 .t3rail-tool {
-    height: 36px;
     background: transparent;
     color: var(--muted-foreground, #a1a1aa);
-}
-
-.t3rail-tool .t3rail-icon {
-    height: 36px;
 }
 
 .t3rail-tool:hover,

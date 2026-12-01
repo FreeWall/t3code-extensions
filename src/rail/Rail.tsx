@@ -125,15 +125,6 @@ function RailTooltip({ tip }: { tip: Tip }) {
   );
 }
 
-/** Activity arc around a wide rail's item; CSS shows it while the item is working. */
-function Sweep() {
-  return (
-    <svg class="t3rail-sweep" aria-hidden="true">
-      <rect pathLength="100" />
-    </svg>
-  );
-}
-
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** FLIP: slides slots from where they are on screen whenever the order changes. */
@@ -393,7 +384,6 @@ export function Rail() {
             </svg>
           </span>
           <span class="t3rail-label">All projects</span>
-          <Sweep />
         </button>
         {hiddenAttention.length > 0 ? (
           <button
@@ -447,7 +437,6 @@ export function Rail() {
                     <ProjectIcon project={project} live={live} />
                   </span>
                   <span class="t3rail-label">{project.title}</span>
-                  <Sweep />
                 </button>
                 {attention.length > 0 ? (
                   <button
