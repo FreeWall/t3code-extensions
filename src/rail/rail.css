@@ -6,6 +6,7 @@ html[data-t3rail] {
     --t3rail-resize: 180ms cubic-bezier(0.2, 0, 0, 1);
     --t3rail-background: color-mix(in srgb, var(--sidebar, #18181b) 70%, black);
     --t3rail-shadow: rgb(0 0 0 / 0.4);
+    --t3rail-badge-color: #d22d39;
 }
 
 html[data-t3rail="wide"] {
@@ -305,7 +306,7 @@ html[data-t3rail="wide"] .t3rail-item[data-working="true"]::before {
     padding: 0 3px;
     border: 3px solid var(--t3rail-background);
     border-radius: 9px;
-    background: #f23f43;
+    background: var(--t3rail-badge-color);
     color: white;
     font-size: 10px;
     font-weight: 700;
@@ -314,11 +315,11 @@ html[data-t3rail="wide"] .t3rail-item[data-working="true"]::before {
 }
 
 .t3rail-badge:hover {
-    box-shadow: 0 0px 0px 2px #f23f43;
+    box-shadow: 0 0px 0px 2px var(--t3rail-badge-color);
 }
 
 html[data-t3rail="wide"] .t3rail-badge:hover {
-    box-shadow: 0 0px 0px 3px var(--t3rail-background), 0 0px 0px 5px #f23f43;
+    box-shadow: 0 0px 0px 3px var(--t3rail-background), 0 0px 0px 5px var(--t3rail-badge-color);
 }
 
 /* Wide rail: badge and pen inline at the item's right end, no cutout border. */
