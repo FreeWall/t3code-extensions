@@ -242,11 +242,13 @@ export function Rail() {
     clearTimeout(hideTimer.current);
     hideTimer.current = setTimeout(() => setTip(null), 100);
   };
-  // Expanding the rail drops the hover handlers, so a shown tip would never hear the leave.
-  useEffect(hideTip, [wide]);
-  /** Hover/focus props for an item; the wide rail shows its label, so it keeps a native title. */
+  // The wide rail shows its label, and tooltips can be turned off; both keep a native title.
+  const nativeTitles = wide || !settings.tooltips;
+  // Dropping the hover handlers means a shown tip would never hear the leave.
+  useEffect(hideTip, [nativeTitles]);
+  /** Hover/focus props for an item: the tooltip popover, or a native title. */
   const tipProps = (title: string, detail: string) =>
-    wide
+    nativeTitles
       ? { title: detail ? `${title} · ${detail}` : title }
       : {
           "aria-label": title,
@@ -497,7 +499,7 @@ export function Rail() {
           <span class="t3rail-label">Collapse</span>
         </button>
       </div>
-      {tip && !wide && !drag ? <RailTooltip tip={tip} /> : null}
+      {tip && !nativeTitles && !drag ? <RailTooltip tip={tip} /> : null}
     </nav>
   );
 }

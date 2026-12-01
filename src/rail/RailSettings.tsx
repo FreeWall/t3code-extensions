@@ -102,6 +102,13 @@ export function RailSettings() {
             onChange={(width) => railSettings.update({ width })}
           />
         </Row>
+        <Row title="Tooltips" description="Show project names on hover in the narrow rail">
+          <Switch
+            checked={settings.tooltips}
+            label="Project name tooltips"
+            onChange={(tooltips) => railSettings.update({ tooltips })}
+          />
+        </Row>
         <ColorRow
           title="Background"
           description="Rail background color"

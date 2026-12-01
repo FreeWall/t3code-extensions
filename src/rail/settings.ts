@@ -9,6 +9,8 @@ export const isHexColor = (value: unknown): value is HexColor =>
 export interface RailSettings {
   /** "wide" shows project names beside the icons. */
   readonly width: "narrow" | "wide";
+  /** Name popover on hover in the narrow rail; off falls back to the native title. */
+  readonly tooltips: boolean;
   /** "app" follows the sidebar's own project order instead of `projectOrder`. */
   readonly projectSort: "manual" | "app";
   /** Project ids in the order dragged on the rail. */
@@ -29,6 +31,7 @@ export const railSettings = settingsSection(
   "rail",
   (raw): RailSettings => ({
     width: raw.width === "wide" ? "wide" : "narrow",
+    tooltips: raw.tooltips !== false,
     projectSort: raw.projectSort === "app" ? "app" : "manual",
     projectOrder: strings(raw.projectOrder),
     hiddenProjects: strings(raw.hiddenProjects),
