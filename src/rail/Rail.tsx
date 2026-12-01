@@ -13,7 +13,15 @@ import { getDrafts, subscribeDrafts, type Draft } from "../drafts.ts";
 import { ProjectIcon } from "./ProjectIcon.tsx";
 import { orderProjects, useOrderedProjects } from "./projects.ts";
 import { railSettings } from "./settings.ts";
-import { getState, subscribe, type Project, type SideChat, type Thread } from "../store.ts";
+import {
+  getState,
+  subscribe,
+  threadsAskedByChildren,
+  type Project,
+  type SideChat,
+  type Subagent,
+  type Thread,
+} from "../store.ts";
 
 interface ProjectActivity {
   readonly working: number;
@@ -26,6 +34,7 @@ interface ProjectActivity {
 function summarize(
   threads: ReadonlyMap<string, Thread>,
   sideChats: ReadonlyMap<string, SideChat>,
+  subagents: ReadonlyMap<string, Subagent>,
   drafts: ReadonlyArray<Draft>,
   route: string,
 ): Map<string, ProjectActivity> {
@@ -41,10 +50,11 @@ function summarize(
     }
     return found;
   };
+  const asked = threadsAskedByChildren(threads, sideChats, subagents);
   for (const thread of threads.values()) {
     // Settled with subagents still running; may also be unread.
     if (thread.waiting) entry(thread.projectId).waiting += 1;
-    if (thread.needsInput) entry(thread.projectId).needsInput.push(thread);
+    if (thread.needsInput || asked.has(thread.id)) entry(thread.projectId).needsInput.push(thread);
     else if (thread.working) entry(thread.projectId).working += 1;
     // The open thread is marked visited a moment after its run finishes; skip it so
     // the badge doesn't flash in between.
@@ -204,8 +214,8 @@ export function Rail() {
   useSlideOnReorder(slots, projects, drag?.id);
   useLayoutEffect(() => follow(), [projects]);
   const activity = useMemo(
-    () => summarize(state.threads, state.sideChats, drafts, route),
-    [state.threads, state.sideChats, drafts, route],
+    () => summarize(state.threads, state.sideChats, state.subagents, drafts, route),
+    [state.threads, state.sideChats, state.subagents, drafts, route],
   );
   // Hidden projects have no slot to mark, so "All projects" carries their activity.
   const hiddenActivity = useMemo(() => {

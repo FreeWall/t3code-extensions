@@ -48,6 +48,16 @@ export interface SideChat {
   readonly working: boolean;
   /** Latest run finished after the side chat was last open. */
   readonly unread: boolean;
+  /** Waits on the user (approval or question); flags its parent, as in the app. */
+  readonly asks: boolean;
+}
+
+/** A T3 subagent: never listed, but its approval flags the thread above it. */
+export interface Subagent {
+  readonly id: string;
+  readonly parentThreadId: string | null;
+  /** Live run blocked on an approval. Questions go to the coordinating agent. */
+  readonly asksApproval: boolean;
 }
 
 export type ConnectionStatus = "connecting" | "live" | "offline";
@@ -58,6 +68,7 @@ export interface ShellState {
   readonly projects: ReadonlyMap<string, Project>;
   readonly threads: ReadonlyMap<string, Thread>;
   readonly sideChats: ReadonlyMap<string, SideChat>;
+  readonly subagents: ReadonlyMap<string, Subagent>;
 }
 
 /**
@@ -121,7 +132,17 @@ function isUnread(raw: Record<string, unknown>): boolean {
 
 type ShellThread =
   | { readonly kind: "thread"; readonly thread: Thread }
-  | { readonly kind: "sideChat"; readonly sideChat: SideChat };
+  | { readonly kind: "sideChat"; readonly sideChat: SideChat }
+  | { readonly kind: "subagent"; readonly subagent: Subagent };
+
+/** Like the app's `isChildRunLive`. */
+function isRunLive(raw: Record<string, unknown>): boolean {
+  if (raw.activityRunStatus !== undefined) return raw.activityRunStatus !== null;
+  const status = string(raw.status);
+  return (
+    status === "preparing" || status === "starting" || status === "running" || status === "waiting"
+  );
+}
 
 function toShellThread(value: unknown): ShellThread | undefined {
   const raw = record(value);
@@ -132,16 +153,30 @@ function toShellThread(value: unknown): ShellThread | undefined {
   // Subagents and side chats live inside their parent's view; the sidebar lists neither
   // (`isListedThreadLineage` in the contracts). Subagents already show as the parent's
   // "waiting"; a side chat runs on its own, so keep whether it is working or unread.
+  // Either one waiting on the user flags its parent (`pendingSubagentRequestsByThread`).
   const lineage = record(raw.lineage);
-  if (lineage?.relationshipToParent === "subagent") return undefined;
+  const requestKind = string(record(raw.pendingRuntimeRequest)?.kind);
+  const asks = requestKind !== undefined && requestKind !== "auth_refresh";
+  const parentThreadId = string(lineage?.parentThreadId) ?? null;
+  if (lineage?.relationshipToParent === "subagent") {
+    // Provider-native subagents ask on their parent already.
+    const subagent: Subagent = {
+      id,
+      parentThreadId,
+      asksApproval:
+        asks && requestKind !== "user_input" && raw.creationSource !== "provider" && isRunLive(raw),
+    };
+    return { kind: "subagent", subagent };
+  }
   if (lineage?.sideChat === true) {
     const working = raw.activeRunId != null && raw.pendingRuntimeRequest == null;
     const sideChat: SideChat = {
       id,
       projectId,
-      parentThreadId: string(lineage.parentThreadId) ?? null,
+      parentThreadId,
       working,
       unread: isUnread(raw),
+      asks,
     };
     return { kind: "sideChat", sideChat };
   }
@@ -182,6 +217,7 @@ let state: ShellState = {
   projects: new Map(),
   threads: new Map(),
   sideChats: new Map(),
+  subagents: new Map(),
 };
 const listeners = new Set<() => void>();
 
@@ -203,6 +239,60 @@ export const setStatus = (status: ConnectionStatus): void => {
 
 export const setEnvironmentId = (environmentId: string): void => set({ environmentId });
 
+interface ThreadMaps {
+  threads: Map<string, Thread>;
+  sideChats: Map<string, SideChat>;
+  subagents: Map<string, Subagent>;
+}
+
+function put(maps: ThreadMaps, entry: ShellThread): void {
+  if (entry.kind === "thread") maps.threads.set(entry.thread.id, entry.thread);
+  else if (entry.kind === "sideChat") maps.sideChats.set(entry.sideChat.id, entry.sideChat);
+  else maps.subagents.set(entry.subagent.id, entry.subagent);
+}
+
+/** Copies of the thread maps with `id` dropped from each. */
+function without(id: string): ThreadMaps {
+  const maps = {
+    threads: new Map(state.threads),
+    sideChats: new Map(state.sideChats),
+    subagents: new Map(state.subagents),
+  };
+  maps.threads.delete(id);
+  maps.sideChats.delete(id);
+  maps.subagents.delete(id);
+  return maps;
+}
+
+/**
+ * Listed threads whose subagent (any depth) waits on an approval, or whose side chat
+ * waits on the user: the app marks them "Pending Approval" / "Awaiting Input".
+ */
+export function threadsAskedByChildren(
+  threads: ReadonlyMap<string, Thread>,
+  sideChats: ReadonlyMap<string, SideChat>,
+  subagents: ReadonlyMap<string, Subagent>,
+): Set<string> {
+  const asked = new Set<string>();
+  const flag = (parentId: string | null) => {
+    const seen = new Set<string>();
+    while (parentId !== null && !seen.has(parentId)) {
+      if (threads.has(parentId)) {
+        asked.add(parentId);
+        return;
+      }
+      seen.add(parentId);
+      parentId =
+        subagents.get(parentId)?.parentThreadId ?? sideChats.get(parentId)?.parentThreadId ?? null;
+    }
+  };
+  for (const subagent of subagents.values()) {
+    if (subagent.asksApproval) flag(subagent.parentThreadId);
+  }
+  for (const sideChat of sideChats.values()) if (sideChat.asks) flag(sideChat.parentThreadId);
+  return asked;
+}
+
 /** Applies one `orchestration.subscribeShell` stream item. */
 export function applyShellItem(item: unknown): void {
   const raw = record(item);
@@ -217,14 +307,12 @@ export function applyShellItem(item: unknown): void {
         const project = toProject(value);
         if (project) projects.set(project.id, project);
       }
-      const threads = new Map<string, Thread>();
-      const sideChats = new Map<string, SideChat>();
+      const maps: ThreadMaps = { threads: new Map(), sideChats: new Map(), subagents: new Map() };
       for (const value of (snapshot?.threads as unknown[]) ?? []) {
         const entry = toShellThread(value);
-        if (entry?.kind === "thread") threads.set(entry.thread.id, entry.thread);
-        else if (entry?.kind === "sideChat") sideChats.set(entry.sideChat.id, entry.sideChat);
+        if (entry) put(maps, entry);
       }
-      set({ projects, threads, sideChats });
+      set({ projects, ...maps });
       return;
     }
     case "project.updated": {
@@ -245,23 +333,16 @@ export function applyShellItem(item: unknown): void {
       const id = string(record(raw?.thread)?.id);
       if (id === undefined) return;
       const entry = raw?.location === "active" ? toShellThread(raw?.thread) : undefined;
-      const threads = new Map(state.threads);
-      const sideChats = new Map(state.sideChats);
-      threads.delete(id);
-      sideChats.delete(id);
-      if (entry?.kind === "thread") threads.set(id, entry.thread);
-      else if (entry?.kind === "sideChat") sideChats.set(id, entry.sideChat);
-      set({ threads, sideChats });
+      const maps = without(id);
+      if (entry) put(maps, entry);
+      set(maps);
       return;
     }
     case "thread.removed": {
       const id = string(raw?.threadId);
-      if (id === undefined || !(state.threads.has(id) || state.sideChats.has(id))) return;
-      const threads = new Map(state.threads);
-      const sideChats = new Map(state.sideChats);
-      threads.delete(id);
-      sideChats.delete(id);
-      set({ threads, sideChats });
+      if (id === undefined) return;
+      if (!(state.threads.has(id) || state.sideChats.has(id) || state.subagents.has(id))) return;
+      set(without(id));
       return;
     }
   }
