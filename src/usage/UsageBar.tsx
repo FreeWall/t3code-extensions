@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "preact/compat";
 
-import { usageSettings, type UsageSettings } from "./settings.ts";
+import { usageSettings, windowKey, type UsageSettings } from "./settings.ts";
 
 // https://github.com/pingdotgg/t3code/discussions/11563
 
@@ -234,17 +234,19 @@ export function UsageBar() {
   const barRef = useRef<HTMLDivElement>(null);
   const slots = useRef(new Map<string, HTMLDivElement>()).current;
 
-  const allProviders = useMemo(
-    () =>
-      orderProviders(
-        providers.filter(
-          (provider) =>
-            provider.windows.length > 0 && !settings.hiddenProviders.includes(provider.instanceId),
+  const allProviders = useMemo(() => {
+    const hiddenWindows = new Set(settings.hiddenWindows);
+    const visible = providers
+      .filter((provider) => !settings.hiddenProviders.includes(provider.instanceId))
+      .map((provider) => ({
+        ...provider,
+        windows: provider.windows.filter(
+          (window) => !hiddenWindows.has(windowKey(provider.instanceId, window.id)),
         ),
-        settings.order,
-      ),
-    [providers, settings.order, settings.hiddenProviders],
-  );
+      }))
+      .filter((provider) => provider.windows.length > 0);
+    return orderProviders(visible, settings.order);
+  }, [providers, settings.order, settings.hiddenProviders, settings.hiddenWindows]);
   const shown = useMemo(
     () => (drag ? orderProviders(allProviders, drag.order) : allProviders),
     [allProviders, drag],

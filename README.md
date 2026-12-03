@@ -41,7 +41,8 @@ One icon per project:
 A chip per provider instance that reports subscription limits, showing what's left of each window.
 Clicking a chip refreshes it; chips can be reordered by drag and drop. Limits are re-probed every few minutes while the window is
 visible. Its settings section picks the chip style (compact %, bars, or both), whether the reset time
-shows, the refresh interval, and which providers appear.
+shows, the refresh interval, which providers appear, and which of each provider's windows appear
+(`hiddenWindows`; a provider with every window off drops off the bar).
 
 ## New thread project
 

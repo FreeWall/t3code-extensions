@@ -1,8 +1,9 @@
+import { Fragment } from "preact";
 import { useSyncExternalStore } from "preact/compat";
 
 import { MoveButtons, Row, Section, Segmented, Switch } from "../ui/index.tsx";
 import { getUsage, subscribeUsage } from "./limits.ts";
-import { REFRESH_MINUTES, usageSettings, type UsageChipStyle } from "./settings.ts";
+import { REFRESH_MINUTES, usageSettings, windowKey, type UsageChipStyle } from "./settings.ts";
 import { orderProviders, ProviderIcon, UsageBar } from "./UsageBar.tsx";
 
 const CHIP_STYLE_OPTIONS = [
@@ -38,6 +39,12 @@ export function UsageSettings() {
   const setVisible = (id: string, visible: boolean) => {
     const others = settings.hiddenProviders.filter((other) => other !== id);
     usageSettings.update({ hiddenProviders: visible ? others : [...others, id] });
+  };
+
+  const hiddenWindows = new Set(settings.hiddenWindows);
+  const setWindowVisible = (key: string, visible: boolean) => {
+    const others = settings.hiddenWindows.filter((other) => other !== key);
+    usageSettings.update({ hiddenWindows: visible ? others : [...others, key] });
   };
 
   return (
@@ -76,29 +83,51 @@ export function UsageSettings() {
           {providers.map((provider, index) => {
             const visible = !hidden.has(provider.instanceId);
             return (
-              <div
-                key={provider.instanceId}
-                class="t3usage-settings-row"
-                data-hidden={!visible}
-                style={{ "--t3usage-color": provider.accentColor ?? "currentColor" }}
-              >
-                <ProviderIcon provider={provider} />
-                <span class="t3usage-settings-name">{provider.name}</span>
-                <span class="t3usage-settings-actions">
-                  <MoveButtons
-                    name={provider.name}
-                    index={index}
-                    count={providers.length}
-                    onMove={(direction) => move(index, direction)}
-                  />
-                  <Switch
-                    checked={visible}
-                    label={`Show ${provider.name} in the header`}
-                    title={visible ? "Shown in the header" : "Hidden from the header"}
-                    onChange={(checked) => setVisible(provider.instanceId, checked)}
-                  />
-                </span>
-              </div>
+              <Fragment key={provider.instanceId}>
+                <div
+                  class="t3usage-settings-row"
+                  data-hidden={!visible}
+                  style={{ "--t3usage-color": provider.accentColor ?? "currentColor" }}
+                >
+                  <ProviderIcon provider={provider} />
+                  <span class="t3usage-settings-name">{provider.name}</span>
+                  <span class="t3usage-settings-actions">
+                    <MoveButtons
+                      name={provider.name}
+                      index={index}
+                      count={providers.length}
+                      onMove={(direction) => move(index, direction)}
+                    />
+                    <Switch
+                      checked={visible}
+                      label={`Show ${provider.name} in the header`}
+                      title={visible ? "Shown in the header" : "Hidden from the header"}
+                      onChange={(checked) => setVisible(provider.instanceId, checked)}
+                    />
+                  </span>
+                </div>
+                {visible
+                  ? provider.windows.map((window) => {
+                      const key = windowKey(provider.instanceId, window.id);
+                      const shown = !hiddenWindows.has(key);
+                      return (
+                        <div
+                          key={key}
+                          class="t3usage-settings-row t3usage-settings-window"
+                          data-hidden={!shown}
+                        >
+                          <span class="t3usage-settings-name">{window.label}</span>
+                          <Switch
+                            checked={shown}
+                            label={`Show ${provider.name} ${window.label}`}
+                            title={shown ? "Shown in the header" : "Hidden from the header"}
+                            onChange={(checked) => setWindowVisible(key, checked)}
+                          />
+                        </div>
+                      );
+                    })
+                  : null}
+              </Fragment>
             );
           })}
         </div>

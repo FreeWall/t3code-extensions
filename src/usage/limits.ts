@@ -87,7 +87,6 @@ function toProviderUsage(value: unknown): ProviderUsage | undefined {
     .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
   const unavailable = record(limits.unavailable);
   const checkedAt = Date.parse(string(limits.checkedAt) ?? "");
-  console.log(raw);
   return {
     instanceId,
     driver,

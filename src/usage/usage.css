@@ -200,6 +200,16 @@
     opacity: 0.45;
 }
 
+/* A provider's windows, indented under it. */
+.t3usage-settings-window {
+    padding-left: 32px;
+    font-size: 13px;
+}
+
+.t3usage-settings-window[data-hidden="true"] .t3usage-settings-name {
+    opacity: 0.45;
+}
+
 .t3usage-settings-name {
     flex: 1;
     min-width: 0;
