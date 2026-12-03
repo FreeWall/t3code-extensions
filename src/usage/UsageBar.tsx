@@ -22,7 +22,7 @@ import {
   type ProviderUsage,
   type UsageWindow,
 } from "./limits.ts";
-import { ClaudeIcon, OpenAIIcon } from "./icons.tsx";
+import { AntigravityIcon, ClaudeIcon, OpenAIIcon } from "./icons.tsx";
 
 /**
  * The thread header's title row: `ChatHeader.tsx` renders it as the header's child
@@ -39,6 +39,7 @@ const LOW_PERCENT = 20;
 const DRIVER_COLORS: Record<string, string> = {
   claudeAgent: "#d97757",
   codex: "currentColor",
+  antigravity: "#8c7bd1",
 };
 
 export function ProviderIcon({ provider }: { provider: ProviderUsage }) {
@@ -47,6 +48,8 @@ export function ProviderIcon({ provider }: { provider: ProviderUsage }) {
       return <ClaudeIcon class="t3usage-icon" />;
     case "codex":
       return <OpenAIIcon class="t3usage-icon" />;
+    case "antigravity":
+      return <AntigravityIcon class="t3usage-icon" />;
     default:
       return <span class="t3usage-icon t3usage-monogram">{provider.name.slice(0, 1)}</span>;
   }
