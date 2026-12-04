@@ -24,7 +24,7 @@ const CACHE_KEY = "t3ext:settings";
 export const SETTINGS_DIRECTORY = ".config/t3code-extensions";
 
 export const isSettingsProject = (workspaceRoot: string): boolean =>
-  workspaceRoot.replace(/\/+$/, "").endsWith(`/${SETTINGS_DIRECTORY}`);
+  workspaceRoot.replaceAll("\\", "/").replace(/\/+$/, "").endsWith(`/${SETTINGS_DIRECTORY}`);
 
 function parse(text: string | null): Json | undefined {
   try {

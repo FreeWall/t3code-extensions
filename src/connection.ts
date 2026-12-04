@@ -151,8 +151,10 @@ function settingsFile(client: ServerClient) {
   return Effect.gen(function* () {
     const home = (yield* client["filesystem.browse"]({ partialPath: "~/" })) as { parentPath?: string };
     if (!home.parentPath) return yield* Effect.fail("filesystem.browse returned no home directory");
-    const cwd = `${home.parentPath.replace(/\/+$/, "")}/${SETTINGS_DIRECTORY}`;
-    const path = `${cwd}/${SETTINGS_FILE}`;
+    // Windows homes come back as `C:\Users\me`; join with the server's own separator.
+    const sep = home.parentPath.includes("\\") ? "\\" : "/";
+    const cwd = [home.parentPath.replace(/[\\/]+$/, ""), ...SETTINGS_DIRECTORY.split("/")].join(sep);
+    const path = `${cwd}${sep}${SETTINGS_FILE}`;
     const file: SettingsFile = {
       path,
       read: () =>
