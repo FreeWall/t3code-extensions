@@ -96,7 +96,7 @@
 }
 
 .t3usage-track[data-low="true"] {
-    --t3usage-fill: #ef4444;
+    --t3usage-fill: var(--error);
 }
 
 .t3usage-fill {
@@ -112,7 +112,7 @@
 }
 
 .t3usage-value[data-low="true"] {
-    color: #ef4444;
+    color: var(--error);
 }
 
 .t3usage-reset {
@@ -133,14 +133,14 @@
     background: var(--popover, #18181b);
     color: var(--contrast-foreground);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.4;
 }
 
 .t3usage-chip:hover .t3usage-popover,
 .t3usage-chip:focus-visible .t3usage-popover {
     display: grid;
-    gap: 4px;
+    gap: 10px;
 }
 
 .t3usage-popover-title {
@@ -165,10 +165,18 @@
     text-align: right;
 }
 
+.t3usage-row > .t3usage-track {
+    grid-column: 1 / -1;
+    width: auto;
+    height: 6px;
+    margin: 4px 0;
+    border-radius: 6px;
+}
+
 .t3usage-row-reset {
     grid-column: 1 / -1;
     color: var(--muted-foreground, #a1a1aa);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 /* The live bar in the settings section sits flush with the row's controls. */

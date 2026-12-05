@@ -56,23 +56,23 @@ export function ProviderIcon({ provider }: { provider: ProviderUsage }) {
 }
 
 const remainingNow = (window: UsageWindow, now: number): number | null =>
-  isExpired(window, now) ? null : remainingPercent(window);
+  remainingPercent(window);
+
+function Track({ window, now }: { window: UsageWindow; now: number }) {
+  const remaining = remainingNow(window, now);
+  return (
+    <span class="t3usage-track" data-low={remaining !== null && remaining < LOW_PERCENT}>
+      <span class="t3usage-fill" style={{ width: `${remaining ?? 0}%` }} />
+    </span>
+  );
+}
 
 function Bars({ windows, now }: { windows: ReadonlyArray<UsageWindow>; now: number }) {
   return (
     <span class="t3usage-bars">
-      {windows.map((window) => {
-        const remaining = remainingNow(window, now);
-        return (
-          <span
-            key={window.id}
-            class="t3usage-track"
-            data-low={remaining !== null && remaining < LOW_PERCENT}
-          >
-            <span class="t3usage-fill" style={{ width: `${remaining ?? 0}%` }} />
-          </span>
-        );
-      })}
+      {windows.map((window) => (
+        <Track key={window.id} window={window} now={now} />
+      ))}
     </span>
   );
 }
@@ -92,8 +92,9 @@ function Details({ provider, now }: { provider: ProviderUsage; now: number }) {
         <div key={window.id} class="t3usage-row">
           <span>{window.label}</span>
           <span class="t3usage-row-value">
-            {isExpired(window, now) ? "–" : `${remainingPercent(window)}% left`}
+            {`${remainingPercent(window)}% left`}
           </span>
+          <Track window={window} now={now} />
           <span class="t3usage-row-reset">{resetsIn(window, now)}</span>
         </div>
       ))}
