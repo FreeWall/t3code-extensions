@@ -55,6 +55,17 @@ function shortTag(kind: WindowKind, durationMins: unknown): string {
   return kind === "other" ? "·" : kind[0]!.toUpperCase();
 }
 
+/** Antigravity's model-group prefixes, shortened for the popover. */
+const LABEL_RENAMES: ReadonlyArray<readonly [from: string, to: string]> = [
+  ["Claude and GPT models · ", "Claude and GPT · "],
+  ["Gemini Models · ", "Gemini · "],
+];
+
+const renameLabel = (label: string): string => {
+  const rename = LABEL_RENAMES.find(([from]) => label.startsWith(from));
+  return rename ? rename[1] + label.slice(rename[0].length) : label;
+};
+
 function toWindow(value: unknown): UsageWindow | undefined {
   const raw = record(value);
   const id = string(raw?.id);
@@ -64,7 +75,7 @@ function toWindow(value: unknown): UsageWindow | undefined {
   return {
     id,
     kind,
-    label: string(raw.label) ?? id,
+    label: renameLabel(string(raw.label) ?? id),
     short: shortTag(kind, raw.windowDurationMins),
     usedPercent: Math.max(0, Math.min(100, raw.usedPercent)),
     resetsAt: Number.isFinite(resetsAt) ? resetsAt : null,
