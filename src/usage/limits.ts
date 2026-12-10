@@ -138,9 +138,38 @@ export const setLimitsRefresher = (next: Refresher | null): void => {
   refresher = next;
 };
 
-/** Re-probes one instance; the new windows arrive on the config stream. No-op offline. */
+/** Longest wait for a new reading after the RPC returns; a failed read never sends one. */
+const READING_TIMEOUT_MS = 10_000;
+
+const checkedAtOf = (instanceId: string): number | null | undefined =>
+  providers.find((provider) => provider.instanceId === instanceId)?.checkedAt;
+
+/** Resolves once the instance's `checkedAt` differs from `before`, or after the timeout. */
+function nextReading(instanceId: string, before: number | null | undefined): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    };
+    const timer = setTimeout(done, READING_TIMEOUT_MS);
+    const unsubscribe = subscribeUsage(() => {
+      if (checkedAtOf(instanceId) !== before) done();
+    });
+    if (checkedAtOf(instanceId) !== before) done();
+  });
+}
+
+/**
+ * Re-probes one instance and resolves once its new windows arrive on the config stream.
+ * Some drivers (Antigravity) reply before their read finishes, so the RPC alone isn't enough.
+ * No-op offline.
+ */
 export const refreshProvider = async (instanceId: string): Promise<void> => {
-  await refresher?.(instanceId);
+  if (refresher === null) return;
+  const before = checkedAtOf(instanceId);
+  await refresher(instanceId);
+  await nextReading(instanceId, before);
 };
 
 /** Applies one `subscribeServerConfig` stream item; only provider lists matter here. */

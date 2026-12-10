@@ -10,12 +10,14 @@ const LIMITS_FIRST_REFRESH_DELAY = "5 seconds";
 /** How often the loop checks whether the interval set in the usage settings is up. */
 const LIMITS_TICK = "30 seconds";
 
+/** Same request as the app's Usage → Limits refresh; `fresh` only for user clicks, like the app. */
+const refreshLimitsOf = (client: ServerClient, instanceId: string, fresh: boolean) =>
+  Effect.asVoid(client["server.refreshProviders"]({ instanceId, limitsOnly: true, fresh }));
+
 /**
  * The server probes usage limits only when asked (the Usage page does it on open), so
  * without this the header would show whatever the last probe saw. Only shown instances
- * that report limits are refreshed, and only while the window is visible. The default
- * 6 minutes is a bit over the server's 5 minute Claude probe cache, so each refresh
- * reads a fresh `get_usage` instead of the cached one.
+ * that report limits are refreshed, and only while the window is visible.
  */
 function refreshLimits(client: ServerClient) {
   let last = 0;
@@ -26,7 +28,7 @@ function refreshLimits(client: ServerClient) {
     last = Date.now();
     return Effect.forEach(
       getUsage().filter((provider) => !hiddenProviders.includes(provider.instanceId)),
-      (provider) => client["server.refreshProviders"]({ instanceId: provider.instanceId }),
+      (provider) => refreshLimitsOf(client, provider.instanceId, false),
       { concurrency: "unbounded", discard: true },
     );
   }).pipe(
@@ -38,14 +40,8 @@ function refreshLimits(client: ServerClient) {
 }
 
 export function usageSession(client: ServerClient): Effect.Effect<void> {
-  // A click is an explicit request, so it bypasses the probe cache like the app's
-  // own "refresh models"; the background loop doesn't, to keep it cheap.
   const refresher = Effect.sync(() =>
-    setLimitsRefresher((instanceId) =>
-      Effect.runPromise(
-        Effect.asVoid(client["server.refreshProviders"]({ instanceId, refreshModels: true })),
-      ),
-    ),
+    setLimitsRefresher((instanceId) => Effect.runPromise(refreshLimitsOf(client, instanceId, true))),
   );
   const config = client["subscribeServerConfig"]({}).pipe(
     Stream.runForEach((item) => Effect.sync(() => applyServerConfigItem(item))),

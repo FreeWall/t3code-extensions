@@ -25,14 +25,17 @@ const SubscribeServerConfigRpc = Rpc.make("subscribeServerConfig", {
 });
 
 /**
- * Re-probes one provider instance, usage limits included; results arrive as
- * `providerStatuses`. `refreshModels` is the app's explicit-refresh flag: it also
- * drops the instance's probe cache (Claude keeps `get_usage` for 5 minutes).
+ * Re-probes provider instances; results arrive as `providerStatuses`. `limitsOnly` is
+ * what the app's Usage → Limits view sends: it re-probes only usage limits (bypassing
+ * the probe cache) without health checks or model discovery. Plain refreshes don't
+ * re-probe limits for every driver (Antigravity keeps its last reading).
  */
 const ServerRefreshProvidersRpc = Rpc.make("server.refreshProviders", {
   payload: Schema.Struct({
     instanceId: Schema.optional(Schema.String),
-    refreshModels: Schema.optional(Schema.Boolean),
+    limitsOnly: Schema.optional(Schema.Boolean),
+    /** Explicit user refresh: skips per-driver read throttles (Antigravity: 5 min). */
+    fresh: Schema.optional(Schema.Boolean),
   }),
   success: Schema.Unknown,
   error: Schema.Unknown,
