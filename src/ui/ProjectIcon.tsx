@@ -1,3 +1,5 @@
+/** A project's icon as the app shows it: icon override, favicon, or generated monogram. */
+
 import { icons, type IconNode } from "lucide";
 import { createElement } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -44,11 +46,11 @@ function LucideIcon({ name, color }: { name: string; color: string }) {
   const node: IconNode = (icons as Record<string, IconNode>)[lucideKey(name)] ?? icons.FolderCode;
   return (
     <svg
-      class="t3rail-lucide"
+      class="t3ext-project-lucide"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      style={{ "--t3rail-icon-color": color }}
+      style={{ "--t3ext-project-color": color }}
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
@@ -101,17 +103,17 @@ export function ProjectIcon({ project, live }: { project: Project; live: boolean
   const color = (name: string | undefined) => COLORS[name ?? generated.color] ?? COLORS.blue!;
 
   if (icon?.kind === "emoji") {
-    return <span class="t3rail-emoji">{icon.emoji}</span>;
+    return <span class="t3ext-project-emoji">{icon.emoji}</span>;
   }
   if (icon?.kind === "lucide") {
     return <LucideIcon name={icon.name} color={color(icon.color)} />;
   }
   if (icon === null && favicon && !broken) {
-    return <img class="t3rail-favicon" src={favicon} alt="" onError={() => setBroken(true)} />;
+    return <img class="t3ext-project-favicon" src={favicon} alt="" onError={() => setBroken(true)} />;
   }
   const text = icon?.kind === "monogram" ? icon.text : generated.monogram;
   return (
-    <span class="t3rail-monogram" style={{ "--t3rail-icon-color": color(icon?.color) }}>
+    <span class="t3ext-project-monogram" style={{ "--t3ext-project-color": color(icon?.color) }}>
       {text}
     </span>
   );

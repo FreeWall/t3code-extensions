@@ -8,7 +8,7 @@ into one script injected into the app as `/custom.js`.
 | Project rail | `src/rail/` | Discord-style project rail on the left edge |
 | Usage bar | `src/usage/` | Provider usage limits in the thread header |
 | New thread project | `src/draft-project/` | The New thread draft follows the sidebar's project, on start and when it changes |
-| Thread tags | `src/tags/` | Tag labels on sidebar threads, a filter by tag, and auto-tagging of new threads |
+| Auto-groups | `src/groups/` | Puts new threads in the app's thread groups by asking a model |
 
 Shared code lives in `src/`: the backend connection (`connection.ts`, `protocol.ts`), the shell
 projection of projects and threads (`store.ts`), app DOM helpers (`app.ts`), and settings
@@ -59,42 +59,40 @@ Only an empty draft moves; one with text or attachments stays where it is. Nothi
 which opens (or reopens) the scoped project's own draft; the project is read from the draft header's
 "New thread in <project>" crumb.
 
-## Thread tags
+## Auto-groups
 
-The server already stores free-form tags on threads (`thread.tag.set`), but the app shows none.
-This extension shows them as colored chips on the sidebar rows, next to the time, and puts a bar of
-tags (with counts) under the sidebar search. The bar follows the sidebar's project filter: with a
-project picked it lists only that project's tags, with "All projects" every tag. Clicking a tag, in
-the bar or on a row, shows only the threads that carry it; clicking it again shows all. The filter
-is remembered per window (`localStorage`) and only applies while the shown project has that tag,
-so switching projects never leaves an empty list. Search results are never filtered.
+Fills the app's thread groups (Labs → Thread groups, which must be on: the server refuses every group
+change while it is off). It is switched on per project in its settings (Extensions → Auto-groups, or
+`groups.projects`, a list of project ids, in the settings file); every project is off by default.
 
-To tag a thread, right-click one of its tags in the sidebar (or Shift+right-click anywhere on the row), or use **+** in the bar for the open thread. To rename a tag, right-click it in the bar (renames it in the shown project, or everywhere for "All projects"), or hover it in the tag popover and click the pencil; renaming to an existing tag merges them. The bar's right-click popover also removes a tag from all those threads.
-The popover offers the tags of the thread's project and adds new ones (Enter). The app's native context menu can't
-be extended (`desktopBridge` is frozen), so a plain right-click keeps the app's menu. Tags live on
-the server, so they sync across devices and don't bump the thread's `updatedAt`.
+When a new thread's first run finishes and it has no group, a model is asked whether it belongs with
+other threads of the project. It gets the title, first message, the project's
+groups and its other threads with their groups. The thread joins an existing group, or a new one
+(`t3ext-ai-<uuid>`) only when at least one ungrouped thread joins too. Only threads made after the
+project was switched on count, and each thread is asked about once, so one you move yourself stays
+where you put it. Groups are only ever joined, never changed.
 
-### Auto-tagging
+The sidebar lists a group at its oldest member's place, so a new thread joining an old group would
+sink with it. After grouping, the group moves to the top of Active, as dragging its heading there
+would (`thread.active.reorder` on its Active members), with the new thread first inside it and the
+other members keeping their order. A pinned or settled member can't be reordered; if it is the
+group's oldest, it may keep the group lower.
 
-When a new thread's first run finishes, auto-tagging asks Claude Haiku whether it belongs with other
-threads of its project, and tags it (and the threads it relates to) if so. It prefers existing tags
-and only makes a new one when at least one other thread shares it. Threads created before it was
-first switched on are left alone, and a thread you tag yourself first is skipped. Side chats and
-subagents are never tagged.
-
-It asks through T3 Code itself: it launches a thread titled `Auto-tag` on the chosen model
-(approval-required, so it can't act), reads the JSON reply and deletes the thread. The sidebar hides that thread, but it is a real run, so anything hooked to finished runs
-sees it, e.g. a t3code-listener hook can skip it with `"match": { "titlePattern": "^(?!Auto-tag$)" }`.
+The agent asks through T3 Code itself, in a side chat of the new thread titled `Auto-group`: it forks
+one (`thread.fork` with `sideChat`), switches it to approval-required (so it can't act) and default
+mode, and sends the prompt on the chosen model with a fresh context (`freshContext`), so the thread's
+history isn't resent. It reads the JSON reply and deletes the side chat; one left behind by a window
+that closed mid-ask is deleted later. It is a real run, so anything hooked to finished runs
+sees it, e.g. a t3code-listener hook can skip it with `"match": { "titlePattern": "^(?!Auto-group$)" }`.
 It only runs while an app window is open; a Web Lock keeps windows from doing the same thread twice.
-Applied tags are logged to the console as `[t3ext] auto-tag`.
+Applied groups are logged to the console as `[t3ext] agent group`.
 
-Its settings (Extensions → Thread tags, or `tags` in the settings file):
+Agent settings:
 
-- **Auto-tag new threads**: on by default. Switching it back on doesn't tag the threads made while it was off.
 - **Model**: any model of an enabled provider; defaults to `claudeAgent` / `claude-haiku-5-5`.
 - **Custom prompt**: off uses the built-in prompt, shown read-only. On, the prompt is editable, with
-  `${title}`, `${firstMessage}`, `${project}`, `${threads}` and `${maxTags}` filled per thread; switching
-  it off keeps your text for later.
+  `${title}`, `${firstMessage}`, `${project}`, `${groups}` and `${threads}` filled per
+  thread; switching it off keeps your text for later.
 
 ## Settings
 

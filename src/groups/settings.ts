@@ -1,4 +1,4 @@
-import { record, string } from "../json.ts";
+import { record, string, strings } from "../json.ts";
 import { settingsSection } from "../settings.ts";
 import { DEFAULT_PROMPT } from "./prompt.ts";
 
@@ -7,9 +7,9 @@ export interface ModelChoice {
   readonly model: string;
 }
 
-export interface TagsSettings {
-  /** Tag each new thread with the model below. */
-  readonly autoTag: boolean;
+export interface GroupsSettings {
+  /** Ids of the projects whose new threads are grouped. */
+  readonly projects: ReadonlyArray<string>;
   readonly model: ModelChoice;
   /** Use `prompt` instead of the built-in `DEFAULT_PROMPT`. */
   readonly customPrompt: boolean;
@@ -26,16 +26,21 @@ function toModel(value: unknown): ModelChoice {
   return instanceId && model ? { instanceId, model } : DEFAULT_MODEL;
 }
 
-export const tagsSettings = settingsSection(
-  "tags",
-  (raw): TagsSettings => ({
-    autoTag: raw.autoTag !== false,
+export const groupsSettings = settingsSection(
+  "groups",
+  (raw): GroupsSettings => ({
+    projects: strings(raw.projects),
     model: toModel(raw.model),
     customPrompt: raw.customPrompt === true,
     prompt: string(raw.prompt) ?? "",
   }),
 );
 
-/** The template auto-tagging sends: the user's while overridden and not blank, else the built-in one. */
-export const activePrompt = ({ customPrompt, prompt }: TagsSettings): string =>
+export function setProjectEnabled(projectId: string, on: boolean): void {
+  const others = groupsSettings.get().projects.filter((id) => id !== projectId);
+  groupsSettings.update({ projects: on ? [...others, projectId] : others });
+}
+
+/** The template the agent sends: the user's while overridden and not blank, else the built-in one. */
+export const activePrompt = ({ customPrompt, prompt }: GroupsSettings): string =>
   customPrompt && prompt.trim() ? prompt : DEFAULT_PROMPT;

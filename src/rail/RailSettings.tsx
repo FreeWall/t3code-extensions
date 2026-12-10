@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "preact/compat";
 
-import { ProjectIcon } from "./ProjectIcon.tsx";
+import { ProjectIcon } from "../ui/ProjectIcon.tsx";
 import { useOrderedProjects } from "./projects.ts";
 import { railSettings, type RailSettings as Settings } from "./settings.ts";
 import { getState, subscribe } from "../store.ts";

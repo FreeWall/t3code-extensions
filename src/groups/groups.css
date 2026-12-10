@@ -1,0 +1,139 @@
+/* Auto-groups: the settings page. */
+
+.t3groups-projects {
+    padding: 8px;
+}
+
+.t3groups-project {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.t3groups-project:hover {
+    background: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
+.t3groups-project-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.t3groups-project-icon > * {
+    width: 16px;
+    height: 16px;
+}
+
+.t3groups-project-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Agent settings. */
+.t3groups-settings-select {
+    flex-shrink: 0;
+    max-width: 260px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in oklab, var(--contrast-border, var(--border)) 60%, transparent);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--contrast-foreground, var(--foreground));
+    font-size: 13px;
+}
+
+.t3ext-row.t3groups-settings-block {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.t3groups-settings-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in oklab, var(--contrast-border, var(--border)) 60%, transparent);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--contrast-foreground, var(--foreground));
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.t3groups-settings-head {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.t3groups-settings-override {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+.t3groups-settings-prompt {
+    font: 12px/1.5 ui-monospace, monospace;
+}
+
+.t3groups-settings-prompt[readonly] {
+    color: var(--muted-foreground);
+    background: color-mix(in srgb, var(--muted, #27272a) 50%, transparent);
+}
+
+.t3groups-settings-variables {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+.t3groups-settings-variables > div {
+    display: flex;
+    gap: 8px;
+}
+
+.t3groups-settings-variables dt {
+    flex: 0 0 120px;
+}
+
+.t3groups-settings-variables dd {
+    margin: 0;
+}
+
+.t3groups-settings-reset {
+    align-self: flex-start;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in oklab, var(--contrast-border, var(--border)) 60%, transparent);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--contrast-foreground, var(--foreground));
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.t3groups-settings-reset:hover {
+    background: var(--accent);
+}
+
+.t3groups-settings-select:disabled,
+.t3groups-settings-textarea:disabled,
+.t3groups-settings-reset:disabled {
+    opacity: 0.5;
+}

@@ -3,7 +3,8 @@
  * `orchestration.subscribeShell`, reduced to the few fields extensions read.
  */
 
-import { record, string, strings } from "./json.ts";
+import { record, string } from "./json.ts";
+import type { ThreadGroup } from "./protocol.ts";
 
 export type ProjectIcon =
   | { readonly kind: "lucide"; readonly name: string; readonly color: string | undefined }
@@ -35,9 +36,15 @@ export interface Thread {
   readonly latestUserMessageAt: string | null;
   /** When the latest run finished; null before the first one does. */
   readonly latestRunCompletedAt: string | null;
-  /** Free-form labels (`thread.tag.set`); absent on threads from before tags. */
-  readonly tags: ReadonlyArray<string>;
+  /** Listed under Pinned or Settled rather than Active. */
+  readonly pinned: boolean;
+  readonly settled: boolean;
+  /** Its place in Active when the user (or `moveGroupToTop`) put it somewhere; null otherwise. */
+  readonly activeOrderKey: string | null;
+  /** The sidebar group it is in (`thread.group.set`). */
+  readonly group: ThreadGroup | null;
 }
+
 
 /** A side chat: hidden from the sidebar, but its run still counts as work. */
 export interface SideChat {
@@ -50,6 +57,10 @@ export interface SideChat {
   readonly unread: boolean;
   /** Waits on the user (approval or question); flags its parent, as in the app. */
   readonly asks: boolean;
+  /** When its latest run finished; null before the first one does. */
+  readonly latestRunCompletedAt: string | null;
+  readonly title: string;
+  readonly createdAt: string;
 }
 
 /** A T3 subagent: never listed, but its approval flags the thread above it. */
@@ -177,6 +188,9 @@ function toShellThread(value: unknown): ShellThread | undefined {
       working,
       unread: isUnread(raw),
       asks,
+      latestRunCompletedAt: string(raw.latestRunCompletedAt) ?? null,
+      title: string(raw.title) ?? "",
+      createdAt: string(raw.createdAt) ?? "",
     };
     return { kind: "sideChat", sideChat };
   }
@@ -206,9 +220,19 @@ function toShellThread(value: unknown): ShellThread | undefined {
     updatedAt: string(raw.updatedAt) ?? "",
     latestUserMessageAt: string(raw.latestUserMessageAt) ?? null,
     latestRunCompletedAt: completedAt ?? null,
-    tags: strings(raw.tags),
+    activeOrderKey: string(raw.activeOrderKey) ?? null,
+    pinned: raw.pinnedAt != null,
+    settled: raw.settledAt != null,
+    group: toGroup(raw.group),
   };
   return { kind: "thread", thread };
+}
+
+function toGroup(value: unknown): ThreadGroup | null {
+  const raw = record(value);
+  const id = string(raw?.id);
+  const name = string(raw?.name);
+  return id && name ? { id, name } : null;
 }
 
 let state: ShellState = {

@@ -188,3 +188,35 @@
     color: var(--contrast-foreground);
     font: 12px ui-monospace, monospace;
 }
+
+/* `ProjectIcon`: sized for the rail; a container can shrink it. */
+.t3ext-project-favicon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.t3ext-project-monogram,
+.t3ext-project-lucide {
+    color: var(--t3ext-project-color);
+}
+
+/* Icon colors are the app's dark-theme -400 shades; deepen them on light backgrounds. */
+html:not(.dark) :is(.t3ext-project-monogram, .t3ext-project-lucide) {
+    color: color-mix(in srgb, var(--t3ext-project-color) 75%, black);
+}
+
+.t3ext-project-lucide {
+    width: 22px;
+    height: 22px;
+}
+
+.t3ext-project-emoji {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.t3ext-project-monogram {
+    font: 600 14px/1 ui-monospace, monospace;
+    letter-spacing: -0.02em;
+}

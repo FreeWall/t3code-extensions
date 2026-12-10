@@ -374,47 +374,22 @@ html[data-t3rail="wide"] .t3rail-slot:has(.t3rail-badge) .t3rail-draft {
     stroke-linejoin: round;
 }
 
-.t3rail-favicon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
+.t3rail-icon .t3ext-project-favicon {
     transition: width var(--t3rail-resize), height var(--t3rail-resize);
 }
 
-html[data-t3rail="wide"] .t3rail-favicon {
+html[data-t3rail="wide"] .t3rail-icon .t3ext-project-favicon {
     width: 20px;
     height: 20px;
 }
 
-.t3rail-monogram,
-.t3rail-lucide {
-    color: var(--t3rail-icon-color);
-}
-
-/* Icon colors are the app's dark-theme -400 shades; deepen them on light backgrounds. */
-html[data-t3rail]:not(.dark) :is(.t3rail-monogram, .t3rail-lucide) {
-    color: color-mix(in srgb, var(--t3rail-icon-color) 75%, black);
-}
-
-.t3rail-lucide {
-    width: 22px;
-    height: 22px;
+.t3rail-icon .t3ext-project-lucide {
     transition: width var(--t3rail-resize), height var(--t3rail-resize);
 }
 
-html[data-t3rail="wide"] .t3rail-lucide {
+html[data-t3rail="wide"] .t3rail-icon .t3ext-project-lucide {
     width: 20px;
     height: 20px;
-}
-
-.t3rail-emoji {
-    font-size: 20px;
-    line-height: 1;
-}
-
-.t3rail-monogram {
-    font: 600 14px/1 ui-monospace, monospace;
-    letter-spacing: -0.02em;
 }
 
 /* Settings and width toggle: plain icons, a tile only on hover. */

@@ -10,7 +10,7 @@ import {
 
 import { activeRoute, navigate, readScopeLabel, selectScope, watchScope } from "../app.ts";
 import { getDrafts, subscribeDrafts, type Draft } from "../drafts.ts";
-import { ProjectIcon } from "./ProjectIcon.tsx";
+import { ProjectIcon } from "../ui/ProjectIcon.tsx";
 import { orderProjects, useOrderedProjects } from "./projects.ts";
 import { railSettings } from "./settings.ts";
 import {
